@@ -1,0 +1,13 @@
+* text=auto
+*.m     text diff=matlab
+*.tex   text
+*.md    text
+*.slx   binary
+*.mdl   binary
+*.mat   binary
+*.fig   binary
+*.pdf   binary
+*.png   binary
+*.doc   binary
+*.docx  binary
+*.pptx  binary

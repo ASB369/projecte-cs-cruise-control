@@ -1,0 +1,102 @@
+# Plan de trabajo
+
+> **Regla del grupo:** antes de empezar una tarea, pon tu nombre en la columna *Responsable* y haz commit/push. Cuando la acabes, márcala con ✅, anota el resultado clave y vuelve a hacer push. Así nadie repite trabajo.
+
+## Fechas clave
+
+| Fecha | Hito |
+|---|---|
+| mar 1 dic | Inicio. Etapa 1 en marcha |
+| jue 3 dic | Fase 1, Etapas 1 y 2 acabadas |
+| sáb 5 dic | Fase 1 completa (controlador final escogido y justificado) |
+| lun 7 dic | Fase 2 acabada |
+| mié 9 dic | Fase 3 acabada |
+| jue 10 dic | Informe completo, scripts limpios, PPT hecho |
+| **vie 11 dic, 23:59** | **ENTREGA** (ZIP con 8 archivos) |
+| 15 o 22 dic | Defensa (Pecha-Kucha, 6 min 40 s) |
+
+## Leyenda
+
+⬜ por hacer · 🟡 en curso · ✅ hecho · 🔒 alguien está editando un `.slx` (no lo toques)
+
+---
+
+## Fase 1: Cruise Control (75 %)
+
+### Etapa 1: Identificación
+| # | Tarea | Estado | Responsable | Resultado / notas |
+|---|---|---|---|---|
+| 1.1 | Ejecutar `IdentTest.m` y entender la curva de reacción | ✅ | | Escalón de 0.1 en t = 10 s |
+| 1.2 | Calcular la ganancia K | ✅ | | K = 43.83 (km/h)/u, validada con la física |
+| 1.3 | T y L con métodos de dos puntos (Smith, Alfaro, Bröida...) | ⬜ | | |
+| 1.4 | IAE de cada modelo y gráfico superpuesto con la curva real | ⬜ | | |
+| 1.5 | Escoger el modelo, calcular τ0 = L/T y decidir si POMTM basta o hace falta SOMTM | ⬜ | | |
+| 1.6 | Exportar las figuras a `Informe/figuras/` | ⬜ | | |
+
+### Etapa 2: Control sobre el modelo lineal
+| # | Tarea | Estado | Responsable | Resultado / notas |
+|---|---|---|---|---|
+| 2.1 | Lazo cerrado PID2GdL + modelo lineal en Simulink | ⬜ | | |
+| 2.2 | Sintonía PI-ZN y PID-ZN | ⬜ | | |
+| 2.3 | Escalón unitario en la referencia + perturbación unitaria a mitad de simulación | ⬜ | | |
+
+### Etapa 3: Control sobre el sistema no lineal
+| # | Tarea | Estado | Responsable | Resultado / notas |
+|---|---|---|---|---|
+| 3.1 | Montar `SysTrabajoCS_Fase1.slx` (Coche + PID2GdL + resta de 90 + PERFILES + EVALUACION) | ⬜ | | 🔒 un solo responsable |
+| 3.2 | Pruebas PI-ZN / PID-ZN con rampas y escalones de referencia | ⬜ | | |
+| 3.3 | Pruebas con pendiente (subida y bajada) y viento (de cara y de espalda) | ⬜ | | |
+
+### Etapa 4: Sintonía basada en modelo
+| # | Tarea | Estado | Responsable | Resultado / notas |
+|---|---|---|---|---|
+| 4.1 | Decidir el modo prioritario (servo o regulación) y justificarlo | ⬜ | | |
+| 4.2 | Sintonizar PI y PID con los métodos de clase (López, etc.) | ⬜ | | |
+| 4.3 | Comparar con ZN: 4 gráficos (PI y PID × lineal y no lineal) | ⬜ | | |
+| 4.4 | Tabla de índices (Seguimiento, Consumo, Suavidad) y compromisos | ⬜ | | |
+| 4.5 | Ajuste manual (incluido β) y elección del controlador final | ⬜ | | |
+| 4.6 | Robustez: M = 1200 kg (+20 %) y referencia a 110 km/h | ⬜ | | |
+
+## Fase 2: Velocidad coordinada (10 %)
+| # | Tarea | Estado | Responsable | Resultado / notas |
+|---|---|---|---|---|
+| F2.1 | Encapsular coche + controlador (salidas: velocidad y posición; ojo con km/h → m) | ⬜ | | |
+| F2.2 | `SysTrabajoCS_Fase2.slx`: 3 coches en 40 / 20 / 0 m | ⬜ | | 🔒 |
+| F2.3 | Simular con `plotFleet` y analizar las distancias (posibles choques) | ⬜ | | |
+| F2.4 | `TrabajoCS_Fase2.m` | ⬜ | | |
+
+## Fase 3: Distancia de seguridad (15 %)
+| # | Tarea | Estado | Responsable | Resultado / notas |
+|---|---|---|---|---|
+| F3.1 | Identificar G1(s) (referencia de velocidad → velocidad del coche controlado); G(s) = G1(s)/s | ⬜ | | |
+| F3.2 | Sintonizar el PI/PID para el proceso integrante | ⬜ | | |
+| F3.3 | `SysTrabajoCS_Fase3.slx` con 2 controladores de distancia idénticos | ⬜ | | 🔒 |
+| F3.4 | Ajuste manual y resultados (sin choques) | ⬜ | | |
+| F3.5 | `TrabajoCS_Fase3.m` | ⬜ | | |
+
+## Entrega final
+| # | Tarea | Estado | Responsable | Resultado / notas |
+|---|---|---|---|---|
+| E.1 | Informe: completar las secciones y quitar todos los `\pendiente` y `\nota` | 🟡 | | Esqueleto hecho, con la Etapa 1 parcialmente redactada |
+| E.2 | Informe: resumen, conclusiones y revisión (≤ 10 páginas) | ⬜ | | |
+| E.3 | Comprobar que los 3 scripts se ejecutan desde cero | ⬜ | | |
+| E.4 | PPT Pecha-Kucha (plantilla; no tocar los tiempos) | ⬜ | | |
+| E.5 | ZIP con los 8 archivos y entrega | ⬜ | | |
+| E.6 | Ensayar la presentación | ⬜ | | |
+
+---
+
+## Decisiones abiertas
+
+- [ ] Idioma del informe: castellano (actual) o catalán
+- [ ] Reparto de tareas entre los miembros
+- [ ] Quién presenta cada parte del Pecha-Kucha
+
+## Normas de colaboración (git)
+
+1. **Antes de empezar:** `git pull`.
+2. **Commits pequeños y descriptivos**, por ejemplo `Fase1: método de Smith para T y L`.
+3. **Archivos `.slx`:** git no los puede fusionar. Antes de editar uno, pon 🔒 y tu nombre en la tabla y haz push. Al acabar, quita el 🔒.
+4. **Informe:** cada persona edita su sección, para evitar conflictos. Usa `\pendiente{}` para lo que falte.
+5. **Al acabar una tarea:** actualiza esta tabla y la sección *Estado actual* de `CLAUDE.md`.
+6. **No subas** archivos generados (`.asv`, `slprj/`, `*.slxc`, archivos auxiliares de LaTeX). Ya están en el `.gitignore`.

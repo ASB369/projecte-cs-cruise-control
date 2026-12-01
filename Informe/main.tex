@@ -1,0 +1,378 @@
+% =====================================================================
+%  Informe del Projecte de Control de Sistemes (curso 2026/2027)
+%  Cruise Control de un vehículo y flota de vehículos
+%
+%  Compilar:  latexmk -pdf main.tex      (o subir la carpeta a Overleaf)
+%  Límite: 10 páginas.
+%
+%  Convenciones de trabajo:
+%   \pendiente{...}  -> lo que falta (rojo). Debe desaparecer al final.
+%   \nota{...}       -> comentarios internos (naranja). Se borran al final.
+% =====================================================================
+\documentclass[10pt]{article}
+\usepackage[spanish,es-noshorthands,es-noindentfirst]{babel}
+\usepackage{ieeeaccess-cs}
+\addto\captionsspanish{%
+  \renewcommand{\figurename}{FIGURA}%
+  \renewcommand{\tablename}{TABLA}%
+  \renewcommand{\refname}{Referencias}}
+
+\graphicspath{{figuras/}}
+
+% ---------------------------------------------------------------------
+\settitle{Control de velocidad de crucero de un vehículo y coordinación
+de una flota con distancia de seguridad}
+\setauthors{\pendiente{Nombre Apellido 1}, \pendiente{Nombre Apellido 2}
+y \pendiente{Nombre Apellido 3}}
+\setaffiliation{Escola d'Enginyeria, Universitat Autònoma de Barcelona,
+08193 Bellaterra, Barcelona\\
+Asignatura: Control de Sistemes. Grupo \pendiente{X}.}
+\setrunning{Grupo \pendiente{X}: Cruise Control y flota de vehículos}
+\setabstract{\pendiente{Escribir al final (150--250 palabras, un solo
+párrafo, sin ecuaciones ni tablas). Debe resumir: modelo identificado,
+controlador final escogido para la Fase 1 y su rendimiento, resultado de
+la flota con velocidad coordinada (Fase 2) y controlador de distancia de
+seguridad (Fase 3).}}
+\setkeywords{Control de crucero, control PID, flota de vehículos,
+identificación de sistemas, sintonía de controladores.}
+% ---------------------------------------------------------------------
+
+\begin{document}
+\makeaccesstitle
+
+% =====================================================================
+\section{Introducción}
+% =====================================================================
+El control de velocidad de crucero mantiene constante la velocidad de un
+vehículo fijada por el conductor, a pesar de perturbaciones como cambios en
+la pendiente de la carretera o ráfagas de viento. En este trabajo se diseña
+un controlador de velocidad para un vehículo y, a partir de él, se construye
+una flota de tres vehículos con un esquema \emph{líder--seguidor}, en el que
+la velocidad la marca el primer vehículo y el resto la siguen manteniendo
+una distancia de seguridad de \(20\)~m.
+
+El trabajo se estructura en tres fases:
+\begin{enumerate}
+  \item \textbf{Fase 1 (Cruise Control):} identificación de un modelo lineal
+        del vehículo alrededor del punto de operación de \(90\)~km/h y diseño
+        y sintonía de un controlador PI/PID.
+  \item \textbf{Fase 2 (velocidad coordinada):} flota de tres vehículos en la
+        que cada uno sigue la velocidad del vehículo que tiene delante.
+  \item \textbf{Fase 3 (distancia de seguridad):} se añade un lazo de control
+        de la distancia entre vehículos.
+\end{enumerate}
+
+\pendiente{Párrafo final: resumen de la estructura del informe y de los
+resultados principales.}
+
+% =====================================================================
+\section{Descripción del sistema}
+% =====================================================================
+
+\subsection{Modelo no lineal del vehículo}
+El bloque \texttt{Coche} de la librería proporcionada implementa la segunda
+ley de Newton aplicada al vehículo:
+\begin{equation}
+  M_e\,\frac{dv}{dt} = F_m(t) - c\,\bigl(v + v_w\bigr)^2 - M g \sin\theta ,
+  \label{eq:newton}
+\end{equation}
+donde \(v\) es la velocidad del vehículo (m/s), \(v_w\) la velocidad del
+viento, \(\theta\) la pendiente de la carretera, \(c = 1.19\)~kg/m el
+coeficiente aerodinámico, \(M = 1000\)~kg la masa nominal, \(g = 9.8\)~m/s\(^2\)
+y \(M_e\) una masa equivalente proporcional a \(M\). La fuerza motriz es
+\begin{equation}
+  F_m(t) = 743.8 + F_u(t), \qquad
+  F_u(s) = \frac{743}{s+1}\,e^{-\theta_d s}\,U(s),
+  \label{eq:motor}
+\end{equation}
+donde \(U(s)\) es la apertura del obturador de combustible (la variable
+manipulada), \(\theta_d\) un retardo de transporte del actuador y \(F_u\)
+está limitada por una saturación de \(\pm 3000\)~N.
+
+\nota{Unidades reales del bloque (comprobadas dentro de
+\texttt{CS\_Library.slx}): el viento entra en km/h, la pendiente en grados y
+la salida es en km/h. El enunciado dice m/s y rad, pero el bloque hace la
+conversión internamente.}
+
+El término cuadrático \(c\,(v+v_w)^2\) es la principal \textbf{no
+linealidad} del sistema.
+
+\subsection{Punto de operación}
+El modelo está preparado para trabajar alrededor de
+\begin{equation}
+  v_0 = 25~\text{m/s} = 90~\text{km/h}, \quad u_0 = 0, \quad
+  v_{w,0} = 0, \quad \theta_0 = 0 .
+\end{equation}
+En equilibrio (\(dv/dt = 0\)), la fuerza motriz compensa exactamente el
+rozamiento aerodinámico:
+\begin{equation}
+  c\,v_0^2 = 1.19 \cdot 25^2 = 743.75~\text{N} \approx 743.8~\text{N},
+\end{equation}
+lo que explica la constante \(743.8\) de \eqref{eq:motor}: con el obturador
+en \(u_0 = 0\), el vehículo se mantiene a \(90\)~km/h.
+
+\subsection{Variables incrementales}
+El controlador trabaja con \textbf{incrementos} respecto al punto de
+operación, mientras que el bloque \texttt{Coche} entrega la velocidad
+\textbf{absoluta}:
+\begin{equation}
+  \Delta v(t) = v(t) - 90~\text{km/h}, \qquad \Delta u(t) = u(t) - u_0 = u(t).
+\end{equation}
+Por tanto, a la salida del vehículo se resta \(90\)~km/h antes de llevar la
+señal al controlador. La referencia generada por el bloque
+\texttt{PERFILES} ya es incremental.
+
+\subsection{Controlador PID de dos grados de libertad}
+El bloque \texttt{PID2GdL} implementa
+\begin{equation}
+  \begin{split}
+  U(s) = K_p \Bigl( &\beta R(s) - Y(s) + \frac{1}{T_i s}\bigl(R(s)-Y(s)\bigr) \\
+         &- \frac{T_d s}{0.1\,T_d s + 1}\,Y(s) \Bigr),
+  \end{split}
+  \label{eq:pid2gdl}
+\end{equation}
+donde el peso \(\beta\) solo afecta a la referencia en el término
+proporcional, y la acción derivativa (filtrada) actúa únicamente sobre la
+salida. Así se evitan picos de control ante cambios bruscos de consigna sin
+modificar el rechazo de perturbaciones.
+
+\subsection{Índices de evaluación}
+\pendiente{Explicar qué miden \emph{Seguimiento}, \emph{Consumo} y
+\emph{Suavidad} (bloque EVALUACION COCHE) y los índices de flota (bloque
+EVALUACION FLOTA). En todos ellos, cuanto más bajo, mejor.}
+
+% =====================================================================
+\section{Fase 1: Cruise Control}
+% =====================================================================
+
+\subsection{Identificación del modelo lineal}
+
+\subsubsection{Experimento en lazo abierto}
+Con el vehículo en el punto de operación, se aplica en \(t_s = 10\)~s un
+escalón de amplitud \(\Delta u = 0.1\) en el obturador y se registra la
+velocidad durante \(100\)~s (curva de reacción, Fig.~\ref{fig:reaccion}).
+
+\begin{figure}[t]
+  \centering
+  \fbox{\parbox[c][3.5cm][c]{0.9\columnwidth}{\centering
+    \pendiente{Exportar la curva de reacción desde MATLAB con
+    exportgraphics a Informe/figuras/curva\_reaccion.png (300 dpi) y sustituir este
+    recuadro por un includegraphics.}}}
+  \caption{Respuesta de la velocidad del vehículo a un escalón de
+  \(0.1\) en el obturador aplicado en \(t = 10\)~s.}
+  \label{fig:reaccion}
+\end{figure}
+
+\subsubsection{Ganancia estática}
+La ganancia estática relaciona el cambio de la salida en régimen
+permanente con el cambio de la entrada:
+\begin{equation}
+  K = \frac{\Delta y}{\Delta u}
+    = \frac{y_{\text{final}} - y_{\text{inicial}}}{u_{\text{final}} - u_{\text{inicial}}} .
+  \label{eq:K}
+\end{equation}
+Para reducir el efecto de posibles oscilaciones, \(y_{\text{inicial}}\) se
+calcula como la media de las muestras con \(t < t_s\), y
+\(y_{\text{final}}\) como la media de las muestras con \(t \geq 95\)~s, una
+vez la respuesta se ha estabilizado. Como Simulink utiliza un paso de
+integración variable, las muestras se seleccionan por tiempo y no por
+índice. Los resultados se recogen en la Tabla~\ref{tab:K}.
+
+\begin{table}[t]
+  \caption{Cálculo de la ganancia estática}
+  \label{tab:K}
+  \centering\small
+  \begin{tabular}{lr}
+    \toprule
+    Magnitud & Valor \\
+    \midrule
+    \(y_{\text{inicial}}\) & \(90.0008\)~km/h \\
+    \(y_{\text{final}}\)   & \(94.3839\)~km/h \\
+    \(\Delta y\)           & \(4.3831\)~km/h \\
+    \(\Delta u\)           & \(0.1000\) \\
+    \(K\)                  & \(43.83\)~(km/h)/u \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Validación física de la ganancia}
+El valor obtenido puede contrastarse con el modelo \eqref{eq:newton}. En
+régimen permanente, sin viento ni pendiente, la fuerza motriz iguala al
+rozamiento:
+\begin{equation}
+  c\,v^2 = 743.8 + 743\,\Delta u
+  \;\Rightarrow\;
+  v = \sqrt{\frac{743.8 + 743\,\Delta u}{1.19}} .
+\end{equation}
+Para \(\Delta u = 0\) se obtiene \(v \approx 25.0\)~m/s (\(90.0\)~km/h), y para
+\(\Delta u = 0.1\), \(v \approx 26.22\)~m/s (\(94.39\)~km/h). El incremento
+teórico, \(\Delta y \approx 4.39\)~km/h, coincide con el medido
+(\(4.38\)~km/h), lo que valida tanto el experimento como el cálculo de \(K\).
+
+\subsubsection{Efecto de la no linealidad sobre la ganancia}
+Linealizando \eqref{eq:newton} alrededor de una velocidad genérica \(v_0\)
+(sin viento ni pendiente):
+\begin{equation}
+  M_e\,\frac{d\,\Delta v}{dt} = \Delta F_u - 2c\,v_0\,\Delta v ,
+\end{equation}
+de donde se obtiene un sistema de primer orden con
+\begin{equation}
+  K(v_0) = 3.6\cdot\frac{743}{2c\,v_0}~\frac{\text{km/h}}{\text{u}},
+  \qquad
+  T_{\text{mec}}(v_0) = \frac{M_e}{2c\,v_0} .
+  \label{eq:lin}
+\end{equation}
+En \(v_0 = 25\)~m/s, \(K \approx 44.95\), algo mayor que el valor medido
+(\(43.83\)). La diferencia se debe a que el escalón lleva el vehículo hasta
+\(94.4\)~km/h, donde el rozamiento crece más deprisa que de forma lineal.
+De \eqref{eq:lin} se deducen dos consecuencias importantes para el diseño:
+\begin{itemize}
+  \item \textbf{La ganancia disminuye con la velocidad:} a \(110\)~km/h
+        (\(30.56\)~m/s), \(K \approx 36.8\), un \(18\)\,\% menos que a
+        \(90\)~km/h. Un controlador sintonizado a \(90\)~km/h será más lento
+        a velocidades altas.
+  \item \textbf{La masa no afecta a la ganancia, pero sí a la dinámica:}
+        \(K\) no depende de \(M\), mientras que \(T_{\text{mec}}\) es
+        proporcional a \(M_e\). Un aumento del \(20\)\,\% de la masa hará el
+        vehículo un \(20\)\,\% más lento, sin cambiar el valor final. Además,
+        la perturbación debida a la pendiente, \(Mg\sin\theta\), también crece
+        con \(M\).
+\end{itemize}
+\nota{Estas deducciones son hipótesis a verificar con simulación en el
+apartado de robustez.}
+
+\subsubsection{Constante de tiempo y retardo}
+Se aproxima la dinámica con un modelo de primer orden más tiempo muerto
+(POMTM):
+\begin{equation}
+  G(s) = \frac{K\,e^{-Ls}}{T s + 1} .
+  \label{eq:pomtm}
+\end{equation}
+La respuesta de \eqref{eq:pomtm} a un escalón alcanza la fracción \(p\) del
+cambio total en el instante (medido desde la aplicación del escalón)
+\begin{equation}
+  t_p = L + T \ln\!\left(\frac{1}{1-p}\right) .
+  \label{eq:tp}
+\end{equation}
+Midiendo dos instantes \(t_{p_1}\) y \(t_{p_2}\) sobre la curva real, se
+obtiene un sistema de dos ecuaciones con incógnitas \(T\) y \(L\). Cada
+método escoge un par de porcentajes distinto (Tabla~\ref{tab:metodos}). Los
+instantes se obtienen por interpolación lineal sobre los datos simulados.
+
+\begin{table}[t]
+  \caption{Métodos de identificación de dos puntos}
+  \label{tab:metodos}
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lccc}
+    \toprule
+    Método & Puntos (\%) & \(T\) & \(L\) \\
+    \midrule
+    Smith \cite{smith}   & 28.3 y 63.2 &
+      \(1.5\,(t_{63}-t_{28})\) & \(t_{63}-T\) \\
+    Alfaro \cite{alfaro} & 25 y 75 &
+      \(0.9102\,(t_{75}-t_{25})\) & \(1.262\,t_{25}-0.262\,t_{75}\) \\
+    Bröida \cite{broida} & 28 y 40 &
+      \(5.5\,(t_{40}-t_{28})\) & \(2.8\,t_{28}-1.8\,t_{40}\) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\pendiente{Tabla de resultados: \(T\), \(L\), \(\tau_0\) e IAE para cada
+método.}
+
+\subsubsection{Selección del modelo}
+Para comparar los modelos se simulan ante el mismo escalón y se calcula la
+integral del error absoluto respecto a la respuesta real:
+\begin{equation}
+  \text{IAE} = \int_{0}^{t_f} \bigl|\,y_{\text{real}}(t) - y_{\text{modelo}}(t)\,\bigr|\,dt .
+\end{equation}
+El cociente \(\tau_0 = L/T\) indica la dificultad de control del proceso y
+determina qué reglas de sintonía son aplicables.
+
+\pendiente{Gráfico superpuesto (real y modelos), elección del modelo,
+valor de \(\tau_0\) y discusión de si basta un POMTM o hace falta un SOMTM.}
+
+\subsection{Control sobre el modelo lineal}
+\pendiente{Sintonía PI-ZN y PID-ZN. Respuesta a un escalón unitario en la
+referencia y a una perturbación unitaria a la entrada de la planta.}
+
+\subsection{Control sobre el sistema no lineal}
+\pendiente{Lazo con el vehículo real (resta de \(90\)~km/h). Pruebas con
+rampas y escalones de referencia, pendiente y viento. Análisis de
+seguimiento y rechazo de perturbaciones.}
+
+\subsection{Sintonía basada en el modelo}
+\pendiente{Justificar el modo de operación prioritario (servo o regulación).
+Métodos escogidos, comparación con ZN (PI con PI, PID con PID) sobre el
+modelo lineal y el no lineal, tabla de índices, compromisos observados,
+ajuste manual y elección final justificada.}
+
+\subsection{Robustez frente a variaciones de masa}
+\pendiente{Resultado con \(M = 1200\)~kg y comparación con la predicción de
+\eqref{eq:lin}.}
+
+% =====================================================================
+\section{Fase 2: Flota con velocidad coordinada}
+% =====================================================================
+\pendiente{Encapsulado del vehículo controlado (entradas: velocidad de
+referencia, posición inicial, viento, pendiente; salidas: velocidad y
+posición). Flota de tres vehículos en posiciones iniciales \(40\), \(20\) y
+\(0\)~m. Resultados y análisis de la evolución de las distancias.}
+
+% =====================================================================
+\section{Fase 3: Flota con distancia de seguridad}
+% =====================================================================
+El controlador de distancia actúa sobre la referencia de velocidad del
+vehículo seguidor a partir del error
+\begin{equation}
+  e_d(t) = \bigl(p_{i-1}(t) - p_i(t)\bigr) - d_{\text{seg}}, \qquad
+  d_{\text{seg}} = 20~\text{m}.
+\end{equation}
+Como la posición es la integral de la velocidad, el proceso que ve este
+controlador es integrante:
+\begin{equation}
+  G(s) = G_1(s)\,\frac{1}{s},
+\end{equation}
+donde \(G_1(s)\) relaciona la referencia de velocidad del vehículo
+controlado con su velocidad.
+
+\pendiente{Identificación de \(G_1(s)\), sintonía PI/PID para el proceso
+integrante, ajuste manual y resultados de la flota.}
+
+% =====================================================================
+\section{Conclusiones}
+% =====================================================================
+\pendiente{Conclusiones finales.}
+
+\nota{Deducciones obtenidas hasta ahora (para incorporar a las
+conclusiones):
+(1) el modelo identificado reproduce la ganancia predicha por la física;
+(2) la ganancia del vehículo decrece con la velocidad, unos \(18\)\,\% entre
+\(90\) y \(110\)~km/h;
+(3) la masa afecta a la constante de tiempo y a la perturbación por
+pendiente, pero no a la ganancia estática.}
+
+% =====================================================================
+\begin{thebibliography}{9}\footnotesize
+\bibitem{enunciado} D. Martínez Morato, ``Proyecto de Control de Sistemas:
+  sistema de control de velocidad de crucero para un automóvil y
+  coordinación de flotas de vehículos,'' Dept. Telecomunicació i Enginyeria
+  de Sistemes, UAB, 2026.
+\bibitem{zn} J. G. Ziegler and N. B. Nichols, ``Optimum settings for
+  automatic controllers,'' \emph{Trans. ASME}, vol. 64, pp. 759--768, 1942.
+\bibitem{astrom} K. J. Åström and T. Hägglund, \emph{PID Controllers:
+  Theory, Design, and Tuning}, 2nd ed. Research Triangle Park, NC, USA:
+  ISA, 1995.
+\bibitem{smith} C. L. Smith, \emph{Digital Computer Process Control}.
+  Scranton, PA, USA: Intext, 1972.
+\bibitem{alfaro} V. M. Alfaro, ``Identificación de procesos
+  sobreamortiguados utilizando técnicas de lazo abierto,''
+  \emph{Ingeniería}, vol. 11, no. 1--2, 2001.
+\bibitem{broida} V. Bröida, ``Extrapolation des réponses indicielles
+  apériodiques,'' \emph{Automatisme}, vol. XIV, 1969.
+\end{thebibliography}
+\nota{Verificar las referencias con los apuntes de la asignatura y añadir
+las de los métodos de sintonía utilizados.}
+
+\end{document}

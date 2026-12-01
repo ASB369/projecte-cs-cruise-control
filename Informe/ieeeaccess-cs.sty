@@ -1,0 +1,143 @@
+% =====================================================================
+%  ieeeaccess-cs.sty
+%  Estilo que reproduce el formato de la plantilla proporcionada
+%  (TemplateInformesPractiquesProjecte.doc = formato IEEE Access):
+%   - Dos columnas, Times 10 pt
+%   - Título, cabeceras de sección y "RESUMEN" en azul y sans-serif
+%   - Secciones I., II. ...; subsecciones A., B. ...; sub-sub 1), 2) ...
+%   - Figuras "FIGURA 1." / Tablas "TABLA I" (numeración romana)
+%  No usa el logo de IEEE: en su lugar pone el nombre de la asignatura.
+% =====================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ieeeaccess-cs}[2026/12/01 Formato IEEE Access adaptado - Projecte CS]
+
+% ---------- Página ----------
+\RequirePackage[letterpaper,
+  top=0.95in, bottom=0.85in, left=0.7in, right=0.7in,
+  columnsep=0.24in, headheight=14pt, headsep=0.22in, footskip=0.4in]{geometry}
+
+% ---------- Fuentes ----------
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{newtxtext,newtxmath}   % Times (texto y matemáticas)
+\RequirePackage[scaled=0.92]{helvet}   % Helvetica para títulos
+
+% ---------- Paquetes generales ----------
+\RequirePackage{xcolor}
+\RequirePackage{amsmath}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs}
+\RequirePackage{array}
+\RequirePackage{titlesec}
+\RequirePackage{fancyhdr}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage[hidelinks]{hyperref}
+
+\definecolor{accessblue}{RGB}{36,113,184}
+
+% ---------- Notas de trabajo (se eliminan en la versión final) ----------
+% \pendiente{...}: algo que falta hacer (rojo)
+% \nota{...}     : comentario interno del grupo (naranja)
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE: #1]}}}
+\newcommand{\nota}[1]{\textcolor{orange}{\textit{[Nota: #1]}}}
+
+% ---------- Numeración ----------
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsubsection}}
+\renewcommand{\thetable}{\Roman{table}}
+\renewcommand{\theequation}{\arabic{equation}}
+
+% ---------- Títulos de sección (formato plantilla) ----------
+\titleformat{\section}
+  {\color{accessblue}\sffamily\bfseries\normalsize}
+  {\thesection.}{0.4em}{\MakeUppercase}
+\titlespacing*{\section}{0pt}{1.4ex plus .5ex minus .2ex}{0.3ex}
+
+\titleformat{\subsection}
+  {\sffamily\bfseries\itshape\small}
+  {\thesubsection.}{0.4em}{\MakeUppercase}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .4ex minus .2ex}{0.2ex}
+
+\titleformat{\subsubsection}
+  {\sffamily\small}
+  {\thesubsubsection)}{0.4em}{\MakeUppercase}
+\titlespacing*{\subsubsection}{0pt}{1ex plus .3ex}{0.1ex}
+
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+
+% ---------- Pies de figura y tabla ----------
+\captionsetup[figure]{font={footnotesize,sf,bf}, labelfont={color=accessblue},
+  labelsep=period, justification=justified, singlelinecheck=false}
+\captionsetup[table]{font={footnotesize,sc}, labelsep=newline,
+  justification=centering}
+\AtBeginDocument{%
+  \renewcommand{\figurename}{FIGURA}%
+  \renewcommand{\tablename}{TABLA}%
+  \renewcommand{\refname}{Referencias}}
+
+% ---------- Listas compactas ----------
+\setlist{nosep, leftmargin=1.5em}
+
+% ---------- Datos del título ----------
+\newcommand{\@acctitle}{}
+\newcommand{\@accauthors}{}
+\newcommand{\@accaffil}{}
+\newcommand{\@accabstract}{}
+\newcommand{\@acckeywords}{}
+\newcommand{\@accrunning}{}
+\newcommand{\@acccourse}{Control de Sistemes}
+\newcommand{\@accvolume}{CURSO 2026/2027}
+\newcommand{\settitle}[1]{\renewcommand{\@acctitle}{#1}}
+\newcommand{\setauthors}[1]{\renewcommand{\@accauthors}{#1}}
+\newcommand{\setaffiliation}[1]{\renewcommand{\@accaffil}{#1}}
+\newcommand{\setabstract}[1]{\renewcommand{\@accabstract}{#1}}
+\newcommand{\setkeywords}[1]{\renewcommand{\@acckeywords}{#1}}
+\newcommand{\setrunning}[1]{\renewcommand{\@accrunning}{#1}}
+\newcommand{\setcourse}[1]{\renewcommand{\@acccourse}{#1}}
+\newcommand{\setvolume}[1]{\renewcommand{\@accvolume}{#1}}
+
+% ---------- Cabecera y pie ----------
+\newcommand{\@acclogo}{{\sffamily\bfseries\large\color{accessblue}\@acccourse}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\@acclogo}
+\fancyhead[R]{\sffamily\scriptsize\@accrunning}
+\fancyfoot[L]{\sffamily\scriptsize\@accvolume}
+\fancyfoot[R]{\sffamily\scriptsize\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{accfirst}{%
+  \fancyhf{}%
+  \fancyhead[R]{\@acclogo}%
+  \fancyfoot[L]{\sffamily\scriptsize\@accvolume}%
+  \fancyfoot[R]{\sffamily\scriptsize\thepage}%
+  \renewcommand{\headrulewidth}{0.5pt}}
+
+% ---------- Bloque de título (a todo el ancho) ----------
+\newcommand{\makeaccesstitle}{%
+  \twocolumn[{%
+    \thispagestyle{accfirst}%
+    \vspace*{0.25in}%
+    {\raggedright\sffamily\bfseries\fontsize{22}{26}\selectfont
+      \color{accessblue}\@acctitle\par}%
+    \vspace{12pt}%
+    {\raggedright\sffamily\bfseries\normalsize\@accauthors\par}%
+    \vspace{3pt}%
+    {\raggedright\scriptsize\@accaffil\par}%
+    \vspace{20pt}%
+    \hspace{0.04\textwidth}%
+    \begin{minipage}{0.86\textwidth}
+      \small
+      {\sffamily\bfseries\color{accessblue}\large RESUMEN}\enspace\@accabstract\par
+      \vspace{12pt}%
+      {\sffamily\bfseries\color{accessblue}\large PALABRAS CLAVE}\enspace\@acckeywords\par
+    \end{minipage}%
+    \vspace{26pt}%
+  }]%
+}
+
+\endinput

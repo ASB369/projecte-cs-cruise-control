@@ -1,0 +1,39 @@
+# ---- MATLAB / Simulink ----
+*.asv
+*.autosave
+*.m~
+*.slxc
+*.slx.r20*
+*.mdl.r20*
+slprj/
+sccprj/
+codegen/
+*.mex*
+
+# ---- LaTeX (archivos generados) ----
+Informe/*.aux
+Informe/*.log
+Informe/*.out
+Informe/*.toc
+Informe/*.fls
+Informe/*.fdb_latexmk
+Informe/*.synctex.gz
+Informe/*.bbl
+Informe/*.blg
+Informe/*.xdv
+Informe/main.pdf
+
+# ---- Sistema ----
+desktop.ini
+Thumbs.db
+.DS_Store
+~$*
+
+# ---- Material del profesor que no es código ni modelos ----
+# (enunciados, plantillas, diapositivas). Los .slx y .m del profesor
+# que se usan están copiados en la raíz y sí se suben.
+Material i enunciats/
+*.pdf
+*.doc
+*.docx
+*.pptx
