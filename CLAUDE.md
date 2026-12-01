@@ -66,8 +66,9 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 
 - ✅ Fase 1, Etapa 1, paso 1: curva de reacción con `IdentTest.m`
 - ✅ Fase 1, Etapa 1, paso 2: ganancia K (en `TrabajoCS_Fase1.m`, sección 1)
-- ✅ Fase 1, Etapa 1, paso 3: T y L con Smith, Alfaro y Bröida, más el gráfico de comprobación con los puntos de Smith (en `TrabajoCS_Fase1.m`)
-- ✅ Figuras `curva_reaccion.png` y `puntos_smith.png` en `Informe/figuras/`, ya incluidas en el informe
+- ✅ Fase 1, Etapa 1, paso 3: T y L con Smith, Alfaro y Bröida, más un gráfico con los puntos de los tres métodos en colores distintos (en `TrabajoCS_Fase1.m`)
+- ✅ Figuras `curva_reaccion.png` y `puntos_metodos.png` en `Informe/figuras/`, ya incluidas en el informe (Fig. 1 y Fig. 2)
+- Para regenerar las figuras: ejecuta `TrabajoCS_Fase1`, pon `theme(fig,'light')` y luego `exportgraphics(fig, 'Informe/figuras/xxx.png', 'Resolution', 300)`.
 - ⏭️ **Siguiente:** Etapa 1, paso 4. Simular los tres modelos POMTM ante el mismo escalón, calcular el IAE de cada uno (`trapz(t, abs(y_real − y_modelo))`), hacer un gráfico superpuesto, escoger el modelo y decidir si basta un POMTM o hace falta un SOMTM.
 - Después: decidir qué hacer con τ0 < 0.1 según los métodos de sintonía de la Etapa 4.
 

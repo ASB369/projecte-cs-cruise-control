@@ -64,19 +64,35 @@ fprintf('Smith : T = %.3f s   L = %.3f s   tau0 = %.3f\n', T_smith, L_smith, L_s
 fprintf('ALFARO: T = %.3f s   L = %.3f s   tau0 = %.3f\n', T_alfaro, L_alfaro, L_alfaro/T_alfaro);
 fprintf('BRÖIDA: T = %.3f s   L = %.3f s   tau0 = %.3f\n', T_broida, L_broida, L_broida/T_broida);
 
-%% Comprobación visual: puntos del método de Smith sobre la curva
+%% Comprobación visual: puntos de los tres métodos sobre la curva
+% Cada método: porcentajes (p), instantes medidos, color y marcador propios
+metodos = struct( ...
+    'nombre',   {'Smith (28.3 % y 63.2 %)', 'Alfaro (25 % y 75 %)', 'Bröida (28 % y 40 %)'}, ...
+    'p',        {[0.283 0.632],             [0.25 0.75],            [0.28 0.40]}, ...
+    'tiempos',  {[t28_3 t63_2],             [t25 t75],              [t28 t40]}, ...
+    'color',    {[0.85 0.33 0.10],          [0.47 0.67 0.19],       [0.49 0.18 0.56]}, ...
+    'marcador', {'o',                       's',                    '^'}, ...
+    'tamano',   {12,                        8,                      7});   % Smith más grande: su 28.3 % casi coincide con el 28 % de Bröida
+
 figure;
-plot(tp, yp, 'b', 'LineWidth', 1.2); hold on; grid on;
-niveles = y_inicial + [0.283 0.632]*Dy;
-tiempos = [t28_3 t63_2];
-for i = 1:2
-    yline(niveles(i), '--k');                    % nivel horizontal
-    xline(tiempos(i), ':r');                     % instante vertical
-    plot(tiempos(i), niveles(i), 'ro', 'MarkerFaceColor', 'r');
+plot(tp, yp, 'Color', [0.2 0.2 0.2], 'LineWidth', 1.2, 'DisplayName', 'Respuesta real');
+hold on; grid on;
+for m = 1:numel(metodos)
+    niveles = y_inicial + metodos(m).p * Dy;     % niveles de velocidad de cada punto
+    % Líneas verticales finas en el color del método (sin entrada en la leyenda)
+    for i = 1:2
+        xline(metodos(m).tiempos(i), ':', 'Color', metodos(m).color, ...
+              'HandleVisibility', 'off');
+    end
+    % Los dos puntos del método
+    plot(metodos(m).tiempos, niveles, metodos(m).marcador, ...
+         'MarkerSize', metodos(m).tamano, 'MarkerEdgeColor', 'k', ...
+         'MarkerFaceColor', metodos(m).color, 'DisplayName', metodos(m).nombre);
 end
 xlabel('Tiempo desde el escalón (s)'); ylabel('Velocidad (km/h)');
-title('Puntos del método de Smith');
-xlim([0 60]);
+title('Puntos de los métodos de dos puntos');
+legend('Location', 'southeast');
+xlim([0 30]);
 
 %% ===== FUNCIONES LOCALES =====
 function tc = cruce(t, y, nivel)

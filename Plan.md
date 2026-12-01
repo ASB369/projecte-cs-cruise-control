@@ -31,7 +31,7 @@
 | 1.3 | T y L con métodos de dos puntos (Smith, Alfaro, Bröida...) | ✅ | | T ≈ 13.7–13.9 s, L ≈ 1.19–1.24 s, τ0 ≈ 0.09 (los tres métodos coinciden) |
 | 1.4 | IAE de cada modelo y gráfico superpuesto con la curva real | ⬜ | | |
 | 1.5 | Escoger el modelo y decidir si POMTM basta o hace falta SOMTM | ⬜ | | τ0 ya calculado: ≈ 0.09 (< 0.1, ojo con las reglas de sintonía) |
-| 1.6 | Exportar las figuras a `Informe/figuras/` | 🟡 | | Hechas: curva de reacción y puntos de Smith. Falta: comparación de modelos |
+| 1.6 | Exportar las figuras a `Informe/figuras/` | 🟡 | | Hechas: curva de reacción y puntos de los tres métodos. Falta: comparación de modelos (paso 1.4) |
 
 ### Etapa 2: Control sobre el modelo lineal
 | # | Tarea | Estado | Responsable | Resultado / notas |
