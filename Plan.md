@@ -28,10 +28,10 @@
 |---|---|---|---|---|
 | 1.1 | Ejecutar `IdentTest.m` y entender la curva de reacción | ✅ | | Escalón de 0.1 en t = 10 s |
 | 1.2 | Calcular la ganancia K | ✅ | | K = 43.83 (km/h)/u, validada con la física |
-| 1.3 | T y L con métodos de dos puntos (Smith, Alfaro, Bröida...) | ⬜ | | |
+| 1.3 | T y L con métodos de dos puntos (Smith, Alfaro, Bröida...) | ✅ | | T ≈ 13.7–13.9 s, L ≈ 1.19–1.24 s, τ0 ≈ 0.09 (los tres métodos coinciden) |
 | 1.4 | IAE de cada modelo y gráfico superpuesto con la curva real | ⬜ | | |
-| 1.5 | Escoger el modelo, calcular τ0 = L/T y decidir si POMTM basta o hace falta SOMTM | ⬜ | | |
-| 1.6 | Exportar las figuras a `Informe/figuras/` | ⬜ | | |
+| 1.5 | Escoger el modelo y decidir si POMTM basta o hace falta SOMTM | ⬜ | | τ0 ya calculado: ≈ 0.09 (< 0.1, ojo con las reglas de sintonía) |
+| 1.6 | Exportar las figuras a `Informe/figuras/` | 🟡 | | Hechas: curva de reacción y puntos de Smith. Falta: comparación de modelos |
 
 ### Etapa 2: Control sobre el modelo lineal
 | # | Tarea | Estado | Responsable | Resultado / notas |
@@ -77,7 +77,7 @@
 ## Entrega final
 | # | Tarea | Estado | Responsable | Resultado / notas |
 |---|---|---|---|---|
-| E.1 | Informe: completar las secciones y quitar todos los `\pendiente` y `\nota` | 🟡 | | Esqueleto hecho, con la Etapa 1 parcialmente redactada |
+| E.1 | Informe: completar las secciones y quitar todos los `\pendiente` y `\nota` | 🟡 | | Etapa 1 redactada hasta τ0 (falta el IAE y la elección del modelo) |
 | E.2 | Informe: resumen, conclusiones y revisión (≤ 10 páginas) | ⬜ | | |
 | E.3 | Comprobar que los 3 scripts se ejecutan desde cero | ⬜ | | |
 | E.4 | PPT Pecha-Kucha (plantilla; no tocar los tiempos) | ⬜ | | |

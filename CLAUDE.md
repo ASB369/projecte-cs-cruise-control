@@ -56,10 +56,23 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 |---|---|---|---|
 | 2026-12-01 | Ganancia estática K (escalón Δu = 0.1 en t = 10 s) | **K = 43.83 (km/h)/u** | y_ini = 90.0008, y_fin = 94.3839 (media de t ≥ 95 s). Validada con la física: Δy teórico = 4.39 km/h |
 | 2026-12-01 | Deducción: K linealizada en v0 | K(v0) = 3.6·743/(2·1.19·v0) | 44.95 a 90 km/h, 36.8 a 110 km/h (−18 %). La masa no afecta a K; T_mec es proporcional a M |
+| 2026-12-01 | T y L, método de Smith (28.3/63.2 %) | T = 13.78 s, L = 1.20 s, τ0 = 0.087 | t28.3 = 5.79 s, t63.2 = 14.98 s (desde el escalón) |
+| 2026-12-01 | T y L, método de Alfaro (25/75 %) | T = 13.69 s, L = 1.24 s, τ0 = 0.091 | t25 = 5.18 s, t75 = 20.23 s |
+| 2026-12-01 | T y L, método de Bröida (28/40 %) | T = 13.88 s, L = 1.19 s, τ0 = 0.086 | t28 = 5.74 s, t40 = 8.26 s |
+| 2026-12-01 | Deducción: interpretación física | T ≈ T_mec ≈ 14 s; L ≈ 1 s (actuador) + 0.29 s (retardo) | Los tres métodos coinciden, así que la respuesta es casi un POMTM |
+| 2026-12-01 | Deducción: τ0 ≈ 0.09 | Fácil de controlar | Pero está por debajo del mínimo (≈ 0.1) de algunas reglas de sintonía: habrá que ajustar T/L a mano o escoger métodos sin esa restricción |
 
 ## Estado actual
 
 - ✅ Fase 1, Etapa 1, paso 1: curva de reacción con `IdentTest.m`
 - ✅ Fase 1, Etapa 1, paso 2: ganancia K (en `TrabajoCS_Fase1.m`, sección 1)
-- ⏭️ **Siguiente:** Etapa 1, paso 3. Calcular T y L con métodos de dos puntos (Smith, Alfaro, Bröida), usando el tiempo relativo al escalón (t − 10) e interpolación lineal.
-- Después: paso 4 (IAE de cada modelo y elección), cálculo de τ0, y exportar la figura de la curva de reacción a `Informe/figuras/`.
+- ✅ Fase 1, Etapa 1, paso 3: T y L con Smith, Alfaro y Bröida, más el gráfico de comprobación con los puntos de Smith (en `TrabajoCS_Fase1.m`)
+- ✅ Figuras `curva_reaccion.png` y `puntos_smith.png` en `Informe/figuras/`, ya incluidas en el informe
+- ⏭️ **Siguiente:** Etapa 1, paso 4. Simular los tres modelos POMTM ante el mismo escalón, calcular el IAE de cada uno (`trapz(t, abs(y_real − y_modelo))`), hacer un gráfico superpuesto, escoger el modelo y decidir si basta un POMTM o hace falta un SOMTM.
+- Después: decidir qué hacer con τ0 < 0.1 según los métodos de sintonía de la Etapa 4.
+
+## Trampas encontradas
+
+- `IdentTest.m` empieza con `close; clear;`: borra todas las variables definidas antes de llamarlo. Hay que llamarlo al principio del script.
+- MATLAB R2026a usa el **tema oscuro** por defecto. Antes de exportar figuras para el informe hay que hacer `theme(fig, 'light')`.
+- LaTeX con `babel` en español: **no** se puede poner `\%` dentro del modo matemático `\( \)`, porque da el error "Incompatible glue units". Hay que escribir `25\,\%` en modo texto.

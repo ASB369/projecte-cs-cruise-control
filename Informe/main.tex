@@ -154,12 +154,10 @@ velocidad durante \(100\)~s (curva de reacción, Fig.~\ref{fig:reaccion}).
 
 \begin{figure}[t]
   \centering
-  \fbox{\parbox[c][3.5cm][c]{0.9\columnwidth}{\centering
-    \pendiente{Exportar la curva de reacción desde MATLAB con
-    exportgraphics a Informe/figuras/curva\_reaccion.png (300 dpi) y sustituir este
-    recuadro por un includegraphics.}}}
-  \caption{Respuesta de la velocidad del vehículo a un escalón de
-  \(0.1\) en el obturador aplicado en \(t = 10\)~s.}
+  \includegraphics[width=\columnwidth]{curva_reaccion.png}
+  \caption{Curva de reacción: respuesta de la velocidad del vehículo
+  (arriba) a un escalón de \(0.1\) en el obturador (abajo) aplicado en
+  \(t = 10\)~s.}
   \label{fig:reaccion}
 \end{figure}
 
@@ -278,8 +276,80 @@ instantes se obtienen por interpolación lineal sobre los datos simulados.
   \end{tabular}
 \end{table}
 
-\pendiente{Tabla de resultados: \(T\), \(L\), \(\tau_0\) e IAE para cada
-método.}
+Los instantes medidos y los parámetros resultantes se recogen en la
+Tabla~\ref{tab:TL}, y la Fig.~\ref{fig:smith} muestra, como ejemplo, los dos
+puntos utilizados por el método de Smith.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{puntos_smith.png}
+  \caption{Puntos del método de Smith sobre la curva de reacción: niveles
+  del 28.3\,\% y 63.2\,\% del cambio total (líneas discontinuas) e
+  instantes en que se alcanzan (líneas punteadas). Tiempo medido desde el
+  escalón.}
+  \label{fig:smith}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Parámetros del modelo POMTM obtenidos}
+  \label{tab:TL}
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccc}
+    \toprule
+    Método & Instantes (s) & \(T\) (s) & \(L\) (s) & \(\tau_0\) & IAE \\
+    \midrule
+    Smith  & \(t_{28.3}=5.79\), \(t_{63.2}=14.98\) & 13.78 & 1.20 & 0.087 & \textcolor{red}{??} \\
+    Alfaro & \(t_{25}=5.18\), \(t_{75}=20.23\)     & 13.69 & 1.24 & 0.091 & \textcolor{red}{??} \\
+    Bröida & \(t_{28}=5.74\), \(t_{40}=8.26\)      & 13.88 & 1.19 & 0.086 & \textcolor{red}{??} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Los tres métodos dan valores muy próximos: \(T\) varía menos de un
+1.5\,\% y \(L\) menos de un 5\,\% entre métodos. Como cada método
+utiliza puntos distintos de la curva (desde el 25\,\% hasta el
+75\,\%), esta coincidencia indica que la respuesta real es muy próxima
+a la de un primer orden con retardo.
+
+\subsubsection{Interpretación física de \(T\) y \(L\)}
+Los parámetros identificados pueden relacionarse con los elementos del
+bloque \texttt{Coche}, que se inspeccionan con \emph{Look Under Mask}
+(masa equivalente \(M_e = 0.85\,M\) y retardo de transporte
+\(\theta_d = 0.29\)~s):
+\begin{itemize}
+  \item \textbf{Constante de tiempo:} según \eqref{eq:lin},
+        \(T_{\text{mec}} = 850/(2\cdot1.19\cdot25) \approx 14.3\)~s a
+        \(90\)~km/h. Durante el escalón la velocidad sube hasta
+        \(94.4\)~km/h, y \(T_{\text{mec}}\) disminuye con la velocidad: a la
+        velocidad media del ensayo (\(\approx 92\)~km/h) vale
+        \(\approx 14.0\)~s, muy cerca del valor identificado
+        (\(T \approx 13.8\)~s).
+  \item \textbf{Retardo aparente:} \(L \approx 1.2\)~s es mucho mayor que
+        el retardo de transporte puro (\(0.29\)~s). El modelo POMTM
+        incorpora en \(L\) la dinámica rápida del actuador (polo con
+        constante de tiempo de \(1\)~s), de modo que
+        \(L \approx 1 + 0.29 \approx 1.3\)~s.
+\end{itemize}
+Por tanto, el vehículo es en realidad un sistema de segundo orden con
+retardo, con un polo dominante lento (mecánico) y uno rápido (actuador).
+Como el polo rápido es unas 14 veces más rápido que el lento, el POMTM lo
+aproxima bien como un retardo adicional.
+
+\subsubsection{Controlabilidad del proceso}
+El cociente \(\tau_0 = L/T \approx 0.09\) es muy pequeño: el retardo es
+pequeño comparado con la constante de tiempo, de modo que el proceso es
+\textbf{fácil de controlar} y se pueden esperar respuestas rápidas y poco
+oscilatorias en lazo cerrado.
+
+Sin embargo, \(\tau_0\) queda \textbf{por debajo del límite inferior de
+validez} de varias reglas de sintonía basadas en criterios integrales,
+que suelen requerir \(0.1 \leq \tau_0 \leq 1\). Para aplicarlas habrá que
+ajustar \(T\) y \(L\) manualmente hasta llegar a \(\tau_0 \geq 0.1\),
+aceptando un IAE de identificación algo mayor, o bien escoger métodos sin
+esta restricción.
+\nota{Comprobar con los apuntes el rango exacto de \(\tau_0\) de cada
+método de sintonía que vayamos a usar (López, etc.).}
 
 \subsubsection{Selección del modelo}
 Para comparar los modelos se simulan ante el mismo escalón y se calcula la
@@ -287,11 +357,10 @@ integral del error absoluto respecto a la respuesta real:
 \begin{equation}
   \text{IAE} = \int_{0}^{t_f} \bigl|\,y_{\text{real}}(t) - y_{\text{modelo}}(t)\,\bigr|\,dt .
 \end{equation}
-El cociente \(\tau_0 = L/T\) indica la dificultad de control del proceso y
-determina qué reglas de sintonía son aplicables.
-
-\pendiente{Gráfico superpuesto (real y modelos), elección del modelo,
-valor de \(\tau_0\) y discusión de si basta un POMTM o hace falta un SOMTM.}
+\pendiente{Calcular el IAE de cada modelo (columna de la
+Tabla~\ref{tab:TL}), gráfico superpuesto de la respuesta real y de los
+modelos, elección del modelo y discusión de si basta un POMTM o hace falta
+un SOMTM.}
 
 \subsection{Control sobre el modelo lineal}
 \pendiente{Sintonía PI-ZN y PID-ZN. Respuesta a un escalón unitario en la
@@ -351,7 +420,13 @@ conclusiones):
 (2) la ganancia del vehículo decrece con la velocidad, unos \(18\)\,\% entre
 \(90\) y \(110\)~km/h;
 (3) la masa afecta a la constante de tiempo y a la perturbación por
-pendiente, pero no a la ganancia estática.}
+pendiente, pero no a la ganancia estática;
+(4) los tres métodos de dos puntos coinciden (\(T \approx 13.8\)~s,
+\(L \approx 1.2\)~s), así que la respuesta es muy próxima a un POMTM;
+(5) \(T\) y \(L\) se explican físicamente: \(T\) es la constante mecánica y
+\(L\) recoge el actuador y el retardo puro;
+(6) \(\tau_0 \approx 0.09\): proceso fácil de controlar, pero por debajo del
+mínimo de algunas reglas de sintonía.}
 
 % =====================================================================
 \begin{thebibliography}{9}\footnotesize
