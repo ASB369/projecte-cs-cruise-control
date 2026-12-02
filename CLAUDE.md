@@ -61,6 +61,13 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 | 2026-12-01 | T y L, método de Bröida (28/40 %) | T = 13.88 s, L = 1.19 s, τ0 = 0.086 | t28 = 5.74 s, t40 = 8.26 s |
 | 2026-12-01 | Deducción: interpretación física | T ≈ T_mec ≈ 14 s; L ≈ 1 s (actuador) + 0.29 s (retardo) | Los tres métodos coinciden, así que la respuesta es casi un POMTM |
 | 2026-12-01 | Deducción: τ0 ≈ 0.09 | Fácil de controlar | Pero está por debajo del mínimo (≈ 0.1) de algunas reglas de sintonía: habrá que ajustar T/L a mano o escoger métodos sin esa restricción |
+| 2026-12-02 | IAE de los modelos POMTM (respuesta analítica, `trapz` sobre la malla de Simulink) | Smith 0.79 · **Alfaro 0.63** · Bröida 1.22 | Con una malla uniforme de 1 ms: 0.78 / 0.65 / 1.16 (el orden no cambia). La fórmula analítica coincide con `lsim` de K·e^(−Ls)/(Ts+1) (diferencia < 2e-4 km/h) |
+| 2026-12-02 | Deducción: forma del error | Pico ≈ 0.11 km/h (2.5 % de Δy) en t ≈ L, positivo | El POMTM cambia el arranque suave del polo del actuador por un retardo puro. Bröida extrapola la cola (T más grande), así que tiene un error persistente desde t ≈ 10 s |
+| 2026-12-02 | **Modelo escogido: Alfaro** | G(s) = 43.83·e^(−1.24s)/(13.69s+1) | IAE más bajo (6 % por encima del POMTM óptimo, 0.60), puntos repartidos por toda la curva y el τ0 más alto (0.091) |
+| 2026-12-02 | SOMTM (Stark 15/45/75 %) frente a POMTM | Stark: ζ = 2.09, T1 = 13.64, T2 = 0.89, L = 0.21, IAE = 0.87. SOMTM óptimo: IAE = 0.43 | El SOMTM recupera la física (masa, actuador, retardo puro) y baja el error máximo de 0.1 a 0.03 km/h, pero el IAE casi no mejora: el error residual de la cola (≈ 0.007 km/h durante 70 s) es igual en los dos modelos y se debe a la no linealidad. **Conclusión: basta un POMTM** |
+| 2026-12-02 | Índices de evaluación (sacados del XML de `EVALUACION COCHE/FLOTA`) | Seguimiento = ∫\|vr − (v−90)\| dt; Consumo = ∫\|u\| dt; Suavidad = ∫\|dv/dt\| dt | Flota: Ev. distancia = Σ∫\|dseg − (p_{i−1} − p_i)\| dt; Ev. velocidad = Σ∫\|(90+vr) − v_i\| dt |
+| 2026-12-02 | Rango de τ0 de las reglas de sintonía (`ReglesSintoniaPID.pdf`) | López 0.1–1.0 (regulación) · Rovira 0.1–1.0 (servo) · compromiso Ms 0.05–2.0 · uSORT1/2 0.1–2.0 · ZN sin rango | Con el SOMTM, τ0 ≈ 0.015: fuera de todos los rangos (otro argumento a favor del POMTM). uSORT2 es el único que da β |
+| 2026-12-02 | **Modelo ajustado a τ0 = 0.1** (POMTM de IAE mínimo con L = 0.1·T) | G_τ(s) = 43.83·e^(−1.36s)/(13.56s+1), IAE = 0.69 (+8 %) | Subir solo L: IAE 1.18; bajar solo T: IAE 5.13. G_τ solo para López, Rovira y uSORT; el modelo de Alfaro, para ZN, el método de compromiso y las simulaciones |
 
 ## Estado actual
 
@@ -69,11 +76,20 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 - ✅ Fase 1, Etapa 1, paso 3: T y L con Smith, Alfaro y Bröida, más un gráfico con los puntos de los tres métodos en colores distintos (en `TrabajoCS_Fase1.m`)
 - ✅ Figuras `curva_reaccion.png` y `puntos_metodos.png` en `Informe/figuras/`, ya incluidas en el informe (Fig. 1 y Fig. 2)
 - Para regenerar las figuras: ejecuta `TrabajoCS_Fase1`, pon `theme(fig,'light')` y luego `exportgraphics(fig, 'Informe/figuras/xxx.png', 'Resolution', 300)`.
-- ⏭️ **Siguiente:** Etapa 1, paso 4. Simular los tres modelos POMTM ante el mismo escalón, calcular el IAE de cada uno (`trapz(t, abs(y_real − y_modelo))`), hacer un gráfico superpuesto, escoger el modelo y decidir si basta un POMTM o hace falta un SOMTM.
-- Después: decidir qué hacer con τ0 < 0.1 según los métodos de sintonía de la Etapa 4.
+- ✅ Fase 1, Etapa 1, paso 4: IAE de los tres modelos y figura `comparacion_modelos.png` (Fig. 3 del informe). El gráfico está en `TrabajoCS_Fase1.m` (`fig_modelos`)
+- ✅ Informe: esbozo de las Etapas 2–4 y de la robustez con lo que pide `Enunciat_DetallsFASE1.pdf` (`\pendiente{}` con las preguntas que hay que responder)
+- ✅ Fase 1, Etapa 1, paso 5: modelo de Alfaro escogido y comparación con un SOMTM (Stark y óptimo); figura `comparacion_somtm.png`.
+- ✅ Fase 1, Etapa 1, paso 7: τ0 < 0.1 resuelto con el modelo ajustado G_τ (sección en `TrabajoCS_Fase1.m` e informe, Tablas V y VI). **Etapa 1 acabada.**
+- ✅ Informe: índices de evaluación, párrafo final de la introducción y etiquetas `sec:*`. Quedan en `\pendiente{}` los autores, el grupo, el resumen y todo lo que depende de simulaciones de las Etapas 2–4 y de las Fases 2–3.
+- Apuntes de la asignatura en la carpeta padre `Control/` (fuera del repo): `ReglesSintoniaPID.pdf` (ZN, López, Rovira, compromiso Ms, uSORT), `ControladorsPID.pdf`, `IdentificacioDeSistemes.pdf` (Stark, 123c). Las tablas son imágenes: hay que renderizar las páginas para leerlas. **Falta** el artículo de sintonía para procesos integrantes (Fase 3), que está en el "material complementario" del Campus Virtual.
+- ⚠️ El informe ya ocupa 7 de las 10 páginas con solo la Etapa 1 completa: habrá que recortar o mover cosas cuando lleguen las figuras de las Etapas 2–4.
+- ⏭️ **Siguiente:** Etapa 2: lazo PID2GdL + modelo de Alfaro con PI-ZN y PID-ZN (escalón en la referencia en t = 5 s y perturbación unitaria a media simulación). En paralelo se puede montar `SysTrabajoCS_Fase1.slx` (Etapa 3).
 
 ## Trampas encontradas
 
 - `IdentTest.m` empieza con `close; clear;`: borra todas las variables definidas antes de llamarlo. Hay que llamarlo al principio del script.
 - MATLAB R2026a usa el **tema oscuro** por defecto. Antes de exportar figuras para el informe hay que hacer `theme(fig, 'light')`.
 - LaTeX con `babel` en español: **no** se puede poner `\%` dentro del modo matemático `\( \)`, porque da el error "Incompatible glue units". Hay que escribir `25\,\%` en modo texto.
+- El IAE depende un poco de la malla: Simulink da pocas muestras alrededor de t = L, donde el POMTM tiene el codo. Para comparar métodos, usad siempre la misma malla.
+- Comparar con el modelo por código (fórmula analítica o `lsim`) es equivalente al bloque Transfer Fcn + Transport Delay que propone el enunciado. No hace falta montarlo en Simulink.
+- El método de Stark (SOMTM) está mal condicionado con estos datos: x = (t45−t15)/(t75−t15) = 0.3585 queda muy cerca del polo de la fórmula de ζ (0.356). Un error pequeño en los instantes cambia mucho ζ.

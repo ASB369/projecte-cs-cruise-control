@@ -94,6 +94,143 @@ title('Puntos de los métodos de dos puntos');
 legend('Location', 'southeast');
 xlim([0 30]);
 
+%% Validacion de los modelos con el IAE
+
+%Respuesta de un POMTM ante el mismo escalón (tiempo relativo al escalon)
+pomtm = @(T, L) y_inicial + K * Du * (1- exp(-(tp - L) / T)) .* (tp >= L);
+
+% Modelos identificados mediante los parámetros de cada método
+ym_smith = pomtm(T_smith, L_smith);
+ym_alfaro = pomtm(T_alfaro, L_alfaro);
+ym_broida = pomtm(T_broida, L_broida);
+
+% Cálculo del IAE de cada modelo respecto a la respuesta real
+iae_smith = trapz(tp, abs(yp - ym_smith));
+iae_alfaro = trapz(tp, abs(yp - ym_alfaro));
+iae_broida = trapz(tp, abs(yp - ym_broida));
+
+fprintf('\n--- IAE de cada modelo ---\n');
+fprintf('Smith : IAE = %.3f\n', iae_smith);
+fprintf('Alfaro: IAE = %.3f\n', iae_alfaro);
+fprintf('Bröida: IAE = %.3f\n', iae_broida);
+
+%% Gráfico: respuesta real frente a los tres modelos POMTM
+% Mismos colores que en la figura de los puntos de los métodos
+modelos = struct( ...
+    'nombre', {'Smith',              'Alfaro',            'Bröida'}, ...
+    'ym',     {ym_smith,             ym_alfaro,           ym_broida}, ...
+    'iae',    {iae_smith,            iae_alfaro,          iae_broida}, ...
+    'color',  {metodos(1).color,     metodos(2).color,    metodos(3).color}, ...
+    'estilo', {'--',                 '-.',                ':'});   % estilos distintos: las curvas casi se solapan
+
+fig_modelos = figure('Position', [100 100 800 650]);
+tl = tiledlayout(fig_modelos, 2, 1, 'TileSpacing', 'compact');
+
+% --- Panel superior: respuesta completa
+ax1 = nexttile(tl);
+plot(ax1, tp, yp, 'Color', [0.2 0.2 0.2], 'LineWidth', 2, 'DisplayName', 'Respuesta real');
+hold(ax1, 'on'); grid(ax1, 'on');
+for m = 1:numel(modelos)
+    plot(ax1, tp, modelos(m).ym, modelos(m).estilo, 'Color', modelos(m).color, ...
+         'LineWidth', 1.5, ...
+         'DisplayName', sprintf('%s (IAE = %.2f)', modelos(m).nombre, modelos(m).iae));
+end
+ylabel(ax1, 'Velocidad (km/h)');
+title(ax1, 'Respuesta real y modelos POMTM ante el escalón \Deltau = 0.1');
+legend(ax1, 'Location', 'southeast');
+xlim(ax1, [0 tp(end)]);
+
+% --- Panel inferior: error de cada modelo (zoom donde están las diferencias)
+ax2 = nexttile(tl);
+yline(ax2, 0, 'k-', 'HandleVisibility', 'off');
+hold(ax2, 'on'); grid(ax2, 'on');
+for m = 1:numel(modelos)
+    plot(ax2, tp, yp - modelos(m).ym, modelos(m).estilo, 'Color', modelos(m).color, ...
+         'LineWidth', 1.5, 'DisplayName', modelos(m).nombre);
+end
+xlabel(ax2, 'Tiempo desde el escalón (s)');
+ylabel(ax2, 'y_{real} - y_{modelo} (km/h)');
+title(ax2, 'Error de cada modelo (primeros 30 s)');
+legend(ax2, 'Location', 'northeast');
+xlim(ax2, [0 30]);
+
+%% ¿Basta un POMTM? Comparación con un SOMTM
+% Modelo de segundo orden sobreamortiguado con retardo:
+%   G(s) = K e^(-L s) / ((T1 s + 1)(T2 s + 1))
+% Respuesta al escalón (polos distintos), con t' = t - L >= 0:
+%   y = y_ini + K Du [1 - (T1 e^(-t'/T1) - T2 e^(-t'/T2)) / (T1 - T2)]
+somtm = @(T1, T2, L) y_inicial + K * Du * ...
+    (1 - (T1 * exp(-max(tp - L, 0) / T1) - T2 * exp(-max(tp - L, 0) / T2)) / (T1 - T2));
+
+% --- Método de tres puntos de Stark (15 %, 45 % y 75 %)
+t15 = tiempo_al(0.15);
+t45 = tiempo_al(0.45);
+% t75 ya está calculado (Alfaro)
+x_st    = (t45 - t15) / (t75 - t15);
+zeta_st = (0.0805 - 5.547 * (0.475 - x_st)^2) / (x_st - 0.356);
+if zeta_st <= 1
+    f2 = 0.708 * 2.811^zeta_st;
+else
+    f2 = 2.6 * zeta_st - 0.6;
+end
+wn_st = f2 / (t75 - t15);
+f3    = 0.922 * 1.66^zeta_st;
+L_st  = t45 - f3 / wn_st;
+T1_st = (zeta_st + sqrt(zeta_st^2 - 1)) / wn_st;   % zeta > 1: dos polos reales
+T2_st = (zeta_st - sqrt(zeta_st^2 - 1)) / wn_st;
+
+ym_stark  = somtm(T1_st, T2_st, L_st);
+iae_stark = trapz(tp, abs(yp - ym_stark));
+
+% --- Referencia: el mejor POMTM y el mejor SOMTM posibles (mínimo IAE)
+%     Sirven para comparar las dos estructuras de modelo en igualdad de condiciones.
+iae_de = @(ym) trapz(tp, abs(yp - ym));
+p_pomtm = fminsearch(@(p) iae_de(pomtm(p(1), p(2))),       [T_alfaro L_alfaro]);
+p_somtm = fminsearch(@(p) iae_de(somtm(p(1), p(2), p(3))), [T1_st T2_st L_st]);
+iae_pomtm_opt = iae_de(pomtm(p_pomtm(1), p_pomtm(2)));
+iae_somtm_opt = iae_de(somtm(p_somtm(1), p_somtm(2), p_somtm(3)));
+
+fprintf('\n--- POMTM frente a SOMTM ---\n');
+fprintf('Stark (SOMTM): zeta = %.3f  T1 = %.3f s  T2 = %.3f s  L = %.3f s  IAE = %.3f\n', ...
+        zeta_st, T1_st, T2_st, L_st, iae_stark);
+fprintf('POMTM óptimo : T = %.3f s  L = %.3f s  IAE = %.3f\n', p_pomtm, iae_pomtm_opt);
+fprintf('SOMTM óptimo : T1 = %.3f s  T2 = %.3f s  L = %.3f s  IAE = %.3f\n', p_somtm, iae_somtm_opt);
+fprintf('Error máximo: Alfaro = %.3f km/h   Stark = %.3f km/h\n', ...
+        max(abs(yp - ym_alfaro)), max(abs(yp - ym_stark)));
+
+% --- Gráfico: error del POMTM escogido frente al SOMTM
+fig_somtm = figure('Position', [100 100 800 350]);
+yline(0, 'k-', 'HandleVisibility', 'off');
+hold on; grid on;
+plot(tp, yp - ym_alfaro, '-.', 'Color', metodos(2).color, 'LineWidth', 1.5, ...
+     'DisplayName', sprintf('POMTM Alfaro (IAE = %.2f)', iae_alfaro));
+plot(tp, yp - ym_stark, '-', 'Color', [0 0.45 0.74], 'LineWidth', 1.5, ...
+     'DisplayName', sprintf('SOMTM Stark (IAE = %.2f)', iae_stark));
+xlabel('Tiempo desde el escalón (s)');
+ylabel('y_{real} - y_{modelo} (km/h)');
+title('Error del POMTM escogido y de un SOMTM');
+legend('Location', 'northeast');
+xlim([0 tp(end)]);
+
+%% Modelo ajustado a tau0 = 0.1 (para López, Rovira y uSORT)
+% López, Rovira y uSORT solo son válidas para tau0 >= 0.1, y Alfaro da 0.091.
+% Se busca el POMTM de IAE mínimo con la restricción L = 0.1·T (una sola incógnita: T).
+tau0_min = 0.1;
+iae_tau  = @(T) iae_de(pomtm(T, tau0_min * T));
+T_aj  = fminsearch(iae_tau, T_alfaro);
+L_aj  = tau0_min * T_aj;
+iae_aj = iae_tau(T_aj);
+
+% Ajustes "a mano", para comparar
+iae_subirL = iae_de(pomtm(T_alfaro, tau0_min * T_alfaro));   % se mantiene T y se sube L
+iae_bajarT = iae_de(pomtm(L_alfaro / tau0_min, L_alfaro));   % se mantiene L y se baja T
+
+fprintf('\n--- Modelo ajustado a tau0 = %.1f ---\n', tau0_min);
+fprintf('Óptimo     : T = %.3f s  L = %.3f s  IAE = %.3f (+%.0f %% respecto a Alfaro)\n', ...
+        T_aj, L_aj, iae_aj, 100 * (iae_aj / iae_alfaro - 1));
+fprintf('Subir L    : T = %.3f s  L = %.3f s  IAE = %.3f\n', T_alfaro, tau0_min * T_alfaro, iae_subirL);
+fprintf('Bajar T    : T = %.3f s  L = %.3f s  IAE = %.3f\n', L_alfaro / tau0_min, L_alfaro, iae_bajarT);
+
 %% ===== FUNCIONES LOCALES =====
 function tc = cruce(t, y, nivel)
     % Devuelve el instante en que y cruza 'nivel' por primera vez.

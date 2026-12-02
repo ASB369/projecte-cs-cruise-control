@@ -29,9 +29,10 @@
 | 1.1 | Ejecutar `IdentTest.m` y entender la curva de reacción | ✅ | | Escalón de 0.1 en t = 10 s |
 | 1.2 | Calcular la ganancia K | ✅ | | K = 43.83 (km/h)/u, validada con la física |
 | 1.3 | T y L con métodos de dos puntos (Smith, Alfaro, Bröida...) | ✅ | | T ≈ 13.7–13.9 s, L ≈ 1.19–1.24 s, τ0 ≈ 0.09 (los tres métodos coinciden) |
-| 1.4 | IAE de cada modelo y gráfico superpuesto con la curva real | ⬜ | | |
-| 1.5 | Escoger el modelo y decidir si POMTM basta o hace falta SOMTM | ⬜ | | τ0 ya calculado: ≈ 0.09 (< 0.1, ojo con las reglas de sintonía) |
-| 1.6 | Exportar las figuras a `Informe/figuras/` | 🟡 | | Hechas: curva de reacción y puntos de los tres métodos. Falta: comparación de modelos (paso 1.4) |
+| 1.4 | IAE de cada modelo y gráfico superpuesto con la curva real | ✅ | | IAE: Smith 0.79, Alfaro 0.63, Bröida 1.22. Error máximo ≈ 0.11 km/h (2.5 % de Δy) en t ≈ L |
+| 1.5 | Escoger el modelo y decidir si POMTM basta o hace falta SOMTM | ✅ | | **Alfaro**: G = 43.83·e^(−1.24s)/(13.69s+1). Basta un POMTM: un SOMTM (Stark, IAE 0.87; óptimo 0.43) mejora poco, porque el error residual viene de la no linealidad |
+| 1.7 | Resolver τ0 < 0.1 para las reglas de sintonía | ✅ | | López, Rovira y uSORT piden τ0 ≥ 0.1 (ZN y el método de compromiso Ms no). Modelo ajustado óptimo con τ0 = 0.1: T = 13.56 s, L = 1.36 s (IAE 0.69, +8 %), solo para esas fórmulas |
+| 1.6 | Exportar las figuras a `Informe/figuras/` | ✅ | | `curva_reaccion.png`, `puntos_metodos.png`, `comparacion_modelos.png`, `comparacion_somtm.png` |
 
 ### Etapa 2: Control sobre el modelo lineal
 | # | Tarea | Estado | Responsable | Resultado / notas |
@@ -77,7 +78,7 @@
 ## Entrega final
 | # | Tarea | Estado | Responsable | Resultado / notas |
 |---|---|---|---|---|
-| E.1 | Informe: completar las secciones y quitar todos los `\pendiente` y `\nota` | 🟡 | | Etapa 1 redactada hasta τ0 (falta el IAE y la elección del modelo) |
+| E.1 | Informe: completar las secciones y quitar todos los `\pendiente` y `\nota` | 🟡 | | Etapa 1 completa. Índices de evaluación e introducción redactados. Etapas 2–4, robustez y Fases 2–3: esbozo con lo que pide el enunciado. Faltan autores, grupo y resumen |
 | E.2 | Informe: resumen, conclusiones y revisión (≤ 10 páginas) | ⬜ | | |
 | E.3 | Comprobar que los 3 scripts se ejecutan desde cero | ⬜ | | |
 | E.4 | PPT Pecha-Kucha (plantilla; no tocar los tiempos) | ⬜ | | |

@@ -62,11 +62,20 @@ El trabajo se estructura en tres fases:
         de la distancia entre vehículos.
 \end{enumerate}
 
-\pendiente{Párrafo final: resumen de la estructura del informe y de los
-resultados principales.}
+El informe se organiza de la siguiente manera. La
+Sección~\ref{sec:sistema} describe el modelo no lineal del vehículo, el
+punto de operación, el controlador PID de dos grados de libertad y los
+índices de evaluación. La Sección~\ref{sec:fase1} presenta la
+identificación del modelo lineal y el diseño, la sintonía y la evaluación
+del controlador de velocidad. Las Secciones~\ref{sec:fase2}
+y~\ref{sec:fase3} extienden el diseño a la flota de vehículos, primero con
+velocidad coordinada y después con control de la distancia de seguridad.
+Finalmente, la Sección~\ref{sec:conclusiones} resume las conclusiones.
+\pendiente{Una o dos frases con los resultados principales (controlador
+final escogido y comportamiento de la flota), cuando estén.}
 
 % =====================================================================
-\section{Descripción del sistema}
+\section{Descripción del sistema}\label{sec:sistema}
 % =====================================================================
 
 \subsection{Modelo no lineal del vehículo}
@@ -137,12 +146,51 @@ salida. Así se evitan picos de control ante cambios bruscos de consigna sin
 modificar el rechazo de perturbaciones.
 
 \subsection{Índices de evaluación}
-\pendiente{Explicar qué miden \emph{Seguimiento}, \emph{Consumo} y
-\emph{Suavidad} (bloque EVALUACION COCHE) y los índices de flota (bloque
-EVALUACION FLOTA). En todos ellos, cuanto más bajo, mejor.}
+La librería incluye dos bloques que calculan índices integrales de
+rendimiento a lo largo de toda la simulación. En todos ellos, cuanto más
+bajo es el valor, mejor es el comportamiento.
+
+El bloque \texttt{EVALUACION COCHE} recibe la referencia incremental
+\(v_r\), la velocidad absoluta del vehículo \(v\) y la acción de control
+\(u\), y calcula:
+\begin{align}
+  \text{Seguimiento} &= \int_0^{t_f} \bigl|\,v_r(t) - (v(t) - 90)\,\bigr|\,dt , \\
+  \text{Consumo}     &= \int_0^{t_f} |u(t)|\,dt , \\
+  \text{Suavidad}    &= \int_0^{t_f} \left|\frac{dv}{dt}\right| dt .
+\end{align}
+\begin{itemize}
+  \item \textbf{Seguimiento} es el IAE del error de velocidad: mide lo
+        bien que el vehículo sigue la consigna, y penaliza tanto la
+        lentitud como las oscilaciones y las desviaciones provocadas por
+        las perturbaciones.
+  \item \textbf{Consumo} es la integral del valor absoluto de la apertura
+        incremental del obturador. Se interpreta como el esfuerzo de
+        control: un controlador más agresivo mueve más el obturador y gasta
+        más combustible.
+  \item \textbf{Suavidad} es la integral del valor absoluto de la
+        aceleración, es decir, la variación total de la velocidad. Penaliza
+        las aceleraciones y frenadas bruscas y las oscilaciones, que son
+        las que nota el pasajero.
+\end{itemize}
+Los tres índices compiten entre sí: un controlador rápido mejora el
+\emph{Seguimiento}, pero suele empeorar el \emph{Consumo} y la
+\emph{Suavidad}.
+
+El bloque \texttt{EVALUACION FLOTA} calcula dos índices para los tres
+vehículos, con posiciones \(p_i\) y velocidades \(v_i\):
+\begin{align}
+  \text{Ev.\ distancia} &= \sum_{i=2}^{3} \int_0^{t_f}
+     \bigl|\,d_{\text{seg}} - (p_{i-1} - p_i)\,\bigr|\,dt , \\
+  \text{Ev.\ velocidad} &= \sum_{i=1}^{3} \int_0^{t_f}
+     \bigl|\,(90 + v_r) - v_i\,\bigr|\,dt .
+\end{align}
+El primero mide cuánto se apartan las distancias entre vehículos
+consecutivos de la distancia de seguridad (\(d_{\text{seg}} = 20\)~m), y
+el segundo, lo bien que los tres vehículos siguen la velocidad de
+referencia.
 
 % =====================================================================
-\section{Fase 1: Cruise Control}
+\section{Fase 1: Cruise Control}\label{sec:fase1}
 % =====================================================================
 
 \subsection{Identificación del modelo lineal}
@@ -298,9 +346,9 @@ real los dos puntos que utiliza cada método.
     \toprule
     Método & Instantes (s) & \(T\) (s) & \(L\) (s) & \(\tau_0\) & IAE \\
     \midrule
-    Smith  & \(t_{28.3}=5.79\), \(t_{63.2}=14.98\) & 13.78 & 1.20 & 0.087 & \textcolor{red}{??} \\
-    Alfaro & \(t_{25}=5.18\), \(t_{75}=20.23\)     & 13.69 & 1.24 & 0.091 & \textcolor{red}{??} \\
-    Bröida & \(t_{28}=5.74\), \(t_{40}=8.26\)      & 13.88 & 1.19 & 0.086 & \textcolor{red}{??} \\
+    Smith  & \(t_{28.3}=5.79\), \(t_{63.2}=14.98\) & 13.78 & 1.20 & 0.087 & 0.79 \\
+    Alfaro & \(t_{25}=5.18\), \(t_{75}=20.23\)     & 13.69 & 1.24 & 0.091 & 0.63 \\
+    Bröida & \(t_{28}=5.74\), \(t_{40}=8.26\)      & 13.88 & 1.19 & 0.086 & 1.22 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -342,13 +390,8 @@ pequeño comparado con la constante de tiempo, de modo que el proceso es
 oscilatorias en lazo cerrado.
 
 Sin embargo, \(\tau_0\) queda \textbf{por debajo del límite inferior de
-validez} de varias reglas de sintonía basadas en criterios integrales,
-que suelen requerir \(0.1 \leq \tau_0 \leq 1\). Para aplicarlas habrá que
-ajustar \(T\) y \(L\) manualmente hasta llegar a \(\tau_0 \geq 0.1\),
-aceptando un IAE de identificación algo mayor, o bien escoger métodos sin
-esta restricción.
-\nota{Comprobar con los apuntes el rango exacto de \(\tau_0\) de cada
-método de sintonía que vayamos a usar (López, etc.).}
+validez} de varias reglas de sintonía. Este problema se trata en el
+apartado~\ref{sec:ajuste_tau0}, una vez escogido el modelo.
 
 \subsubsection{Selección del modelo}
 Para comparar los modelos se simulan ante el mismo escalón y se calcula la
@@ -356,32 +399,329 @@ integral del error absoluto respecto a la respuesta real:
 \begin{equation}
   \text{IAE} = \int_{0}^{t_f} \bigl|\,y_{\text{real}}(t) - y_{\text{modelo}}(t)\,\bigr|\,dt .
 \end{equation}
-\pendiente{Calcular el IAE de cada modelo (columna de la
-Tabla~\ref{tab:TL}), gráfico superpuesto de la respuesta real y de los
-modelos, elección del modelo y discusión de si basta un POMTM o hace falta
-un SOMTM.}
+La respuesta de cada modelo se obtiene con la solución analítica de
+\eqref{eq:pomtm} ante un escalón de amplitud \(\Delta u\), con el tiempo
+medido desde el escalón:
+\begin{equation}
+  y_{\text{modelo}}(t) = y_{\text{inicial}}
+  + K\,\Delta u \left(1 - e^{-(t-L)/T}\right) \mathbf{1}(t - L) ,
+  \label{eq:ypomtm}
+\end{equation}
+donde \(\mathbf{1}(\cdot)\) es el escalón unitario. Esta expresión es
+exactamente la salida que daría en Simulink un bloque \emph{Transfer Fcn}
+\(K/(Ts+1)\) en serie con un \emph{Transport Delay} \(L\), que es la
+comparación que propone el enunciado. Se ha comprobado numéricamente
+(\texttt{lsim}) que las dos difieren menos de \(2\cdot10^{-4}\)~km/h. La
+ventaja de \eqref{eq:ypomtm} es que se evalúa en los mismos instantes que
+la simulación del vehículo, de modo que no hace falta interpolar. El IAE
+se integra con la regla del trapecio sobre esos instantes, que no están
+equiespaciados porque Simulink utiliza paso variable. Todos los modelos
+comparten la misma \(K\) y la misma ventana de integración (de \(0\) a
+\(90\)~s después del escalón). Los resultados se recogen en la última
+columna de la Tabla~\ref{tab:TL} y en la Fig.~\ref{fig:modelos}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{comparacion_modelos.png}
+  \caption{Arriba: respuesta real y modelos POMTM de Smith, Alfaro y
+  Bröida ante el escalón \(\Delta u = 0.1\). Abajo: error
+  \(y_{\text{real}} - y_{\text{modelo}}\) de cada modelo durante los
+  primeros \(30\)~s.}
+  \label{fig:modelos}
+\end{figure}
+
+De la Fig.~\ref{fig:modelos} se deduce lo siguiente:
+\begin{itemize}
+  \item \textbf{Los tres modelos son casi indistinguibles} a la escala de
+        la respuesta completa. El error máximo es de unos \(0.11\)~km/h,
+        aproximadamente un \(2.5\)\,\% de \(\Delta y\), y se concentra en
+        los primeros \(4\)~s.
+  \item \textbf{El error del arranque es estructural.} Es positivo y
+        alcanza el máximo justo en \(t \approx L\): la velocidad real
+        empieza a subir antes de que acabe el retardo del modelo, porque el
+        retardo puro del vehículo es de solo \(0.29\)~s. El resto de \(L\)
+        corresponde al polo del actuador, que en realidad hace que la
+        respuesta arranque de forma suave, en forma de S. El POMTM sustituye
+        esa subida suave por un retardo puro seguido de un arranque brusco.
+        Todos los métodos de dos puntos cometen este error, sea cual sea el
+        par de porcentajes escogido, y es justamente la parte de la dinámica
+        que podría describir un modelo de segundo orden.
+  \item \textbf{El error de Bröida persiste en la cola.} Sus dos puntos
+        (\(28\) y \(40\)\,\%) están al principio de la curva, de modo que
+        la cola de la respuesta se extrapola. El modelo resultante tiene la
+        \(T\) más grande de los tres (\(13.88\)~s), queda ligeramente por
+        debajo de la respuesta real a partir de \(t \approx 10\)~s y
+        acumula IAE durante mucho tiempo. Alfaro, con puntos repartidos
+        entre el \(25\) y el \(75\)\,\%, describe mejor la curva completa y
+        obtiene el IAE más bajo.
+\end{itemize}
+\nota{El IAE depende un poco de la malla temporal. Si se recalcula
+interpolando la respuesta real sobre una malla uniforme de \(1\)~ms, se
+obtienen 0.78 (Smith), 0.65 (Alfaro) y 1.16 (Bröida). Los valores cambian
+un \(2\)--\(6\)\,\%, pero el orden de los métodos se mantiene. La malla de
+Simulink es poco densa alrededor de \(t = L\), por eso el pico de la
+gráfica inferior parece algo más bajo que el real.}
+
+Se escoge el \textbf{modelo de Alfaro},
+\begin{equation}
+  G(s) = \frac{43.83\,e^{-1.24 s}}{13.69\,s + 1} ,
+  \label{eq:modelo}
+\end{equation}
+por tres motivos:
+\begin{enumerate}
+  \item Tiene el IAE más bajo de los tres (\(0.63\)). Además, el mejor
+        POMTM posible, obtenido minimizando el IAE numéricamente
+        (\texttt{fminsearch}), da \(0.60\): el modelo de Alfaro está solo
+        un \(6\)\,\% por encima de lo mejor que puede conseguir esta
+        estructura de modelo.
+  \item Sus puntos (\(25\) y \(75\)\,\%) están repartidos por toda la
+        curva, de modo que no extrapola ninguna zona de la respuesta, al
+        contrario que el de Bröida.
+  \item Es el que tiene el \(\tau_0\) más alto (\(0.091\)), el más cercano
+        al mínimo de \(0.1\) de algunas reglas de sintonía. Si hace falta
+        llegar a ese mínimo, es el modelo que menos habrá que retocar.
+\end{enumerate}
+Como los tres modelos son casi iguales (Tabla~\ref{tab:TL}), esta
+elección prácticamente no condiciona el diseño posterior: cualquiera de
+ellos daría sintonías casi idénticas.
+\nota{Elección revisable si los métodos de sintonía de la Etapa~4 piden
+\(\tau_0 \geq 0.1\).}
+
+\subsubsection{¿Basta un modelo POMTM?}
+Para responder cuantitativamente, se ajusta también un modelo de segundo
+orden sobreamortiguado más tiempo muerto (SOMTM),
+\begin{equation}
+  G_2(s) = \frac{K\,e^{-Ls}}{(T_1 s + 1)(T_2 s + 1)} ,
+\end{equation}
+con el método de tres puntos de Stark (\(15\), \(45\) y \(75\)\,\%)
+\cite{apuntesident}, que
+estima el amortiguamiento \(\zeta\), la frecuencia natural \(\omega_n\) y
+el retardo \(L\) a partir de los instantes \(t_{15}\), \(t_{45}\) y
+\(t_{75}\). Como referencia, también se calculan el mejor POMTM y el mejor
+SOMTM posibles, minimizando el IAE. Los resultados están en la
+Tabla~\ref{tab:somtm} y en la Fig.~\ref{fig:somtm}.
+
+\begin{table}[t]
+  \caption{Comparación entre modelos POMTM y SOMTM}
+  \label{tab:somtm}
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    Modelo & \(T_1\) (s) & \(T_2\) (s) & \(L\) (s) & IAE \\
+    \midrule
+    POMTM Alfaro          & 13.69 & --   & 1.24 & 0.63 \\
+    POMTM óptimo (IAE)    & 13.65 & --   & 1.26 & 0.60 \\
+    SOMTM Stark (\(\zeta = 2.09\)) & 13.64 & 0.89 & 0.21 & 0.87 \\
+    SOMTM óptimo (IAE)    & 13.63 & 1.04 & 0.21 & 0.43 \\
+    \midrule
+    Física del bloque     & \(\approx 14\) & 1 & 0.29 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{comparacion_somtm.png}
+  \caption{Error del POMTM escogido (Alfaro) y del SOMTM de Stark
+  durante toda la ventana de identificación.}
+  \label{fig:somtm}
+\end{figure}
+
+De la comparación se deduce lo siguiente:
+\begin{itemize}
+  \item \textbf{El SOMTM recupera la física del bloque.} Las dos
+        constantes de tiempo y el retardo coinciden con la masa
+        (\(T_1 \approx 13.6\)~s), el actuador (\(T_2 \approx 1\)~s) y el
+        retardo de transporte puro (\(L \approx 0.2\)~s). Esto confirma la
+        interpretación de que la \(L\) del POMTM es, sobre todo, el polo del
+        actuador.
+  \item \textbf{El SOMTM corrige el arranque:} el error máximo baja de unos
+        \(0.1\)~km/h a \(0.03\)~km/h, porque reproduce la subida suave en forma
+        de S.
+  \item \textbf{Pero el IAE casi no mejora.} El SOMTM de Stark tiene un
+        IAE \emph{mayor} que el POMTM de Alfaro, y el mejor SOMTM posible
+        solo mejora el IAE un \(28\)\,\% respecto al mejor POMTM. La
+        Fig.~\ref{fig:somtm} muestra por qué: a partir de
+        \(t \approx 20\)~s, los dos modelos tienen el mismo error residual
+        (\(\approx 0.007\)~km/h), que se mantiene durante \(70\)~s y
+        aporta la mayor parte del IAE. Este error no depende del orden del
+        modelo, sino de la no linealidad: \(T_{\text{mec}}\) disminuye a
+        medida que aumenta la velocidad \eqref{eq:lin}, de modo que la cola
+        de la respuesta real converge algo más deprisa que la de cualquier
+        modelo lineal.
+\end{itemize}
+
+\textbf{Conclusión: el modelo POMTM es suficiente.} El error que el SOMTM
+corrige es del orden de un \(2\)\,\% de \(\Delta y\) y dura unos pocos
+segundos. El polo del actuador es unas \(14\) veces más rápido que el
+mecánico, de modo que aproximarlo como un retardo es razonable. El error
+que queda es de la misma magnitud en los dos modelos, porque se debe a la
+no linealidad y no al orden. Además, las reglas de sintonía que se aplican
+en las etapas siguientes están formuladas para modelos POMTM. Por tanto,
+se utiliza el modelo \eqref{eq:modelo} para el diseño.
+\nota{El método de Stark está mal condicionado en este caso: el cociente
+\(x = (t_{45}-t_{15})/(t_{75}-t_{15}) = 0.3585\) queda muy cerca del polo
+de la fórmula de \(\zeta\) (\(x = 0.356\)), de modo que \(\zeta\) es muy
+sensible a pequeños errores en los instantes. Aun así, los parámetros que
+se obtienen son físicamente coherentes.}
+
+\subsubsection{Ajuste del modelo al rango de las reglas de sintonía}
+\label{sec:ajuste_tau0}
+Las reglas de sintonía vistas en clase \cite{apuntes} solo son válidas en
+un rango de \(\tau_0\) (Tabla~\ref{tab:rangos}). El modelo escogido
+\eqref{eq:modelo} tiene \(\tau_0 = 0.091\), que queda justo por debajo del
+mínimo de López \cite{lopez}, Rovira \cite{rovira} y uSORT
+\cite{usort}.
+
+\begin{table}[t]
+  \caption{Rango de validez de las reglas de sintonía}
+  \label{tab:rangos}
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llll}
+    \toprule
+    Método & Modo & Rango de \(\tau_0\) & \(\tau_0 = 0.091\) \\
+    \midrule
+    Ziegler--Nichols \cite{zn} & --          & no indicado      & válido \\
+    López \cite{lopez}         & regulación  & \(0.1\)--\(1.0\) & fuera \\
+    Rovira \cite{rovira}       & servo       & \(0.1\)--\(1.0\) & fuera \\
+    Compromiso \(M_S\)         & ambos       & \(0.05\)--\(2.0\) & válido \\
+    uSORT1/2 \cite{usort}      & ambos       & \(0.1\)--\(2.0\) & fuera \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Esto refuerza la elección de un POMTM. Con el SOMTM, el retardo es solo el
+de transporte puro y \(\tau_0 = L/T_1 \approx 0.21/13.6 \approx 0.015\), que
+queda fuera del rango de \emph{todos} los métodos. En cambio, con el POMTM
+basta con mover \(\tau_0\) de \(0.091\) a \(0.1\).
+
+Siguiendo la recomendación del enunciado, se ajustan \(T\) y \(L\)
+aceptando un modelo algo peor. En lugar de retocarlos a mano, se busca el
+POMTM de IAE mínimo con la restricción \(L = 0.1\,T\), un problema de una
+sola incógnita que se resuelve con \texttt{fminsearch}. El resultado se
+compara con los dos ajustes manuales posibles en la
+Tabla~\ref{tab:ajuste}.
+
+\begin{table}[t]
+  \caption{Modelos POMTM con \(\tau_0 = 0.1\)}
+  \label{tab:ajuste}
+  \centering\footnotesize
+  \begin{tabular}{lccc}
+    \toprule
+    Modelo & \(T\) (s) & \(L\) (s) & IAE \\
+    \midrule
+    Alfaro (\(\tau_0 = 0.091\)), referencia & 13.69 & 1.24 & 0.63 \\
+    Óptimo con \(\tau_0 = 0.1\)    & 13.56 & 1.36 & 0.69 \\
+    Se mantiene \(T\) y se sube \(L\) & 13.69 & 1.37 & 1.18 \\
+    Se mantiene \(L\) y se baja \(T\) & 12.43 & 1.24 & 5.13 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+El ajuste óptimo solo empeora el IAE un \(8\)\,\%, mientras que los ajustes
+manuales lo empeoran un \(87\)\,\% (subiendo \(L\)) o lo multiplican por
+\(8\) (bajando \(T\)). El motivo es que, si solo se mueve un parámetro, la
+curva del modelo se desplaza entera respecto a la real. Con el ajuste
+óptimo, \(L\) sube un poco y \(T\) baja un poco, de modo que los dos
+cambios se compensan. Por tanto, se trabajará con dos modelos:
+\begin{itemize}
+  \item el modelo de Alfaro \eqref{eq:modelo} para Ziegler--Nichols, para
+        el método de compromiso y para las simulaciones con el modelo
+        lineal;
+  \item el modelo ajustado
+        \begin{equation}
+          G_{\tau}(s) = \frac{43.83\,e^{-1.36 s}}{13.56\,s + 1}
+          \label{eq:modelo_aj}
+        \end{equation}
+        solo para calcular los parámetros con las fórmulas de López,
+        Rovira y uSORT.
+\end{itemize}
+Como \(G_{\tau}\) tiene algo más de retardo que el modelo de Alfaro, las
+sintonías que se obtienen con él serán ligeramente más prudentes, lo que
+añade un pequeño margen de robustez.
+
+\nota{El enunciado pide que el informe no siga el orden cronológico de
+las etapas. Lo esencial son 4 figuras con las sintonías superpuestas:
+PI~lineal, PID~lineal, PI~no~lineal y PID~no~lineal. Cada figura compara ZN
+con los métodos de la Etapa~4, siempre PI con PI y PID con PID. Si hace
+falta espacio, las secciones siguientes se pueden fusionar alrededor de
+estas figuras.}
 
 \subsection{Control sobre el modelo lineal}
-\pendiente{Sintonía PI-ZN y PID-ZN. Respuesta a un escalón unitario en la
-referencia y a una perturbación unitaria a la entrada de la planta.}
+\pendiente{Esquema del lazo: PID2GdL más el modelo escogido
+\eqref{eq:modelo}, con la perturbación sumada a la entrada de la planta.}
+
+\pendiente{Sintonía Ziegler--Nichols (curva de reacción): fórmulas y
+valores de \(K_p\), \(T_i\) y \(T_d\) para el PI y el PID, en una tabla.}
+
+\pendiente{Experimento de rendimiento nominal: escalón unitario en la
+referencia en \(t = 5\)~s y escalón unitario de perturbación a la entrada
+de la planta a mitad de la simulación, ya en régimen permanente. Figuras:
+PI (ZN y métodos de la Etapa~4) y PID (ZN y métodos de la Etapa~4).
+Comentar la sobreoscilación, el tiempo de establecimiento y el rechazo de
+la perturbación (pico y tiempo de recuperación).}
 
 \subsection{Control sobre el sistema no lineal}
-\pendiente{Lazo con el vehículo real (resta de \(90\)~km/h). Pruebas con
-rampas y escalones de referencia, pendiente y viento. Análisis de
-seguimiento y rechazo de perturbaciones.}
+\pendiente{Esquema del lazo con el sistema no lineal
+(\texttt{SysTrabajoCS\_Fase1.slx}): \texttt{Coche},
+PID2GdL, resta de \(90\)~km/h a la salida (el controlador trabaja con
+incrementos y el coche con valores absolutos), \texttt{PERFILES} y
+\texttt{EVALUACION}. No hace falta ninguna entrada externa para mantener
+el punto de operación, porque ya está incluida en el bloque.}
+
+\pendiente{Pruebas PI-ZN y PID-ZN. Responder:
+(1) ¿cómo sigue un cambio de referencia en rampa?;
+(2) ¿y en escalón?;
+(3) ¿cómo rechaza las perturbaciones de pendiente (subida y bajada) y de
+viento (de cara y de espalda)?
+Recordar que en un cruise control real la referencia cambia a pasos
+pequeños (botones \(+/-\)), de modo que la rampa es la entrada más
+realista.}
+
+\nota{Deducción para comprobar con simulación: la saturación de
+\(\pm3000\)~N del actuador puede limitar la respuesta a escalones grandes
+o a pendientes fuertes, y con acción integral puede aparecer
+\emph{windup}.}
 
 \subsection{Sintonía basada en el modelo}
-\pendiente{Justificar el modo de operación prioritario (servo o regulación).
-Métodos escogidos, comparación con ZN (PI con PI, PID con PID) sobre el
-modelo lineal y el no lineal, tabla de índices, compromisos observados,
-ajuste manual y elección final justificada.}
+\pendiente{Modo de operación prioritario: en un viaje largo, ¿qué ocupa
+más tiempo, seguir referencias (servo) o rechazar perturbaciones
+(regulación)? Justificar la elección.}
 
-\subsection{Robustez frente a variaciones de masa}
-\pendiente{Resultado con \(M = 1200\)~kg y comparación con la predicción de
-\eqref{eq:lin}.}
+\pendiente{Métodos de sintonía escogidos (PI y PID), con su rango de
+validez de \(\tau_0\). Si \(\tau_0 \approx 0.09\) queda fuera, explicar
+cómo se ha ajustado el modelo y cuánto empeora el IAE.}
+
+\pendiente{Tabla de índices (\emph{Seguimiento}, \emph{Consumo},
+\emph{Suavidad}) para cada sintonía. Compromisos observados: ¿mejor
+seguimiento y peor consumo?, ¿mejor consumo y peor rechazo de
+perturbaciones?, ¿más robustez y más lentitud?}
+
+\pendiente{Ajuste manual, incluido el peso \(\beta\) de la referencia en
+la acción proporcional. Elección justificada del controlador final: PI o
+PID, y qué sintonía.}
+
+\subsection{Robustez}
+\pendiente{Cambio del punto de trabajo: el modelo se ha identificado entre
+\(90\) y \(95\)~km/h. ¿Qué pasa al llevar el coche a \(110\)~km/h? Según
+\eqref{eq:lin}, \(K\) baja un \(18\)\,\% y \(T_{\text{mec}}\) también
+disminuye: comparar con la simulación.}
+
+\pendiente{Variación de la masa: \(M = 1200\)~kg (\(+20\)\,\%), que se
+cambia con la máscara del bloque \texttt{Coche}. Según \eqref{eq:lin},
+\(K\) no cambia y \(T\) aumenta un \(20\)\,\%. Efecto sobre el tiempo de
+respuesta, el error en régimen permanente y la estabilidad.}
+
+\pendiente{Reflexión: ¿es sensible a los parámetros el método escogido?,
+¿qué métodos o estrategias darían más robustez (por ejemplo, sintonías
+con margen de robustez o planificación de ganancias según la velocidad)?,
+¿es mejor un controlador ajustado a un punto concreto o uno que funcione
+bien en un rango amplio?}
 
 % =====================================================================
-\section{Fase 2: Flota con velocidad coordinada}
+\section{Fase 2: Flota con velocidad coordinada}\label{sec:fase2}
 % =====================================================================
 \pendiente{Encapsulado del vehículo controlado (entradas: velocidad de
 referencia, posición inicial, viento, pendiente; salidas: velocidad y
@@ -389,7 +729,7 @@ posición). Flota de tres vehículos en posiciones iniciales \(40\), \(20\) y
 \(0\)~m. Resultados y análisis de la evolución de las distancias.}
 
 % =====================================================================
-\section{Fase 3: Flota con distancia de seguridad}
+\section{Fase 3: Flota con distancia de seguridad}\label{sec:fase3}
 % =====================================================================
 El controlador de distancia actúa sobre la referencia de velocidad del
 vehículo seguidor a partir del error
@@ -409,7 +749,7 @@ controlado con su velocidad.
 integrante, ajuste manual y resultados de la flota.}
 
 % =====================================================================
-\section{Conclusiones}
+\section{Conclusiones}\label{sec:conclusiones}
 % =====================================================================
 \pendiente{Conclusiones finales.}
 
@@ -425,10 +765,21 @@ pendiente, pero no a la ganancia estática;
 (5) \(T\) y \(L\) se explican físicamente: \(T\) es la constante mecánica y
 \(L\) recoge el actuador y el retardo puro;
 (6) \(\tau_0 \approx 0.09\): proceso fácil de controlar, pero por debajo del
-mínimo de algunas reglas de sintonía.}
+mínimo de algunas reglas de sintonía;
+(7) los tres POMTM tienen un error máximo de solo un \(2.5\)\,\% de
+\(\Delta y\), concentrado en el arranque, donde el modelo sustituye el
+polo del actuador por un retardo. Alfaro da el IAE más bajo (0.63) y es el
+modelo escogido;
+(8) un SOMTM recupera los parámetros físicos (\(T_1 \approx 13.6\)~s,
+\(T_2 \approx 1\)~s, \(L \approx 0.2\)~s), pero mejora poco el IAE: el error
+residual se debe a la no linealidad, no al orden del modelo. El POMTM es
+suficiente;
+(9) \(\tau_0 = 0.091\) queda por debajo del rango de López, Rovira y uSORT.
+El POMTM óptimo con \(\tau_0 = 0.1\) (\(T = 13.56\)~s, \(L = 1.36\)~s) solo
+empeora el IAE un \(8\)\,\% y se usa únicamente para esas fórmulas.}
 
 % =====================================================================
-\begin{thebibliography}{9}\footnotesize
+\begin{thebibliography}{99}\footnotesize
 \bibitem{enunciado} D. Martínez Morato, ``Proyecto de Control de Sistemas:
   sistema de control de velocidad de crucero para un automóvil y
   coordinación de flotas de vehículos,'' Dept. Telecomunicació i Enginyeria
@@ -445,8 +796,22 @@ mínimo de algunas reglas de sintonía.}
   \emph{Ingeniería}, vol. 11, no. 1--2, 2001.
 \bibitem{broida} V. Bröida, ``Extrapolation des réponses indicielles
   apériodiques,'' \emph{Automatisme}, vol. XIV, 1969.
+\bibitem{lopez} A. M. López, J. A. Miller, C. L. Smith and P. W. Murrill,
+  ``Tuning controllers with error-integral criteria,''
+  \emph{Instrumentation Technology}, vol. 14, pp. 57--62, 1967.
+\bibitem{rovira} A. A. Rovira, P. W. Murrill and C. L. Smith, ``Tuning
+  controllers for setpoint changes,'' \emph{Instrumentation \& Control
+  Systems}, vol. 42, pp. 67--69, 1969.
+\bibitem{usort} V. M. Alfaro and R. Vilanova, ``Optimal robust tuning for
+  1DoF PI/PID control unifying FOPDT/SOPDT models,'' in \emph{Proc. IFAC
+  Conf. Advances in PID Control (PID'12)}, Brescia, Italy, 2012.
+\bibitem{apuntesident} Dept. Telecomunicació i Enginyeria de Sistemes,
+  ``Identificación de sistemas,'' apuntes de Control de Sistemes, UAB.
+\bibitem{apuntes} Dept. Telecomunicació i Enginyeria de Sistemes,
+  ``Regles de sintonia de controladors PID,'' apuntes de Control de
+  Sistemes, UAB.
 \end{thebibliography}
-\nota{Verificar las referencias con los apuntes de la asignatura y añadir
-las de los métodos de sintonía utilizados.}
+\nota{Verificar los nombres completos de los autores de López y Rovira
+(en los apuntes solo aparece ``et al.'').}
 
 \end{document}
