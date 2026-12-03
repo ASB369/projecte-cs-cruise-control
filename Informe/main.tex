@@ -650,45 +650,122 @@ falta espacio, las secciones siguientes se pueden fusionar alrededor de
 estas figuras.}
 
 \subsection{Control sobre el modelo lineal}
-\pendiente{Esquema del lazo: PID2GdL más el modelo escogido
-\eqref{eq:modelo}, con la perturbación sumada a la entrada de la planta.}
+El lazo (\texttt{SysLineal\_Fase1.slx}) conecta el bloque PID2GdL con el
+modelo escogido \eqref{eq:modelo}, y la perturbación se suma a la acción de
+control, a la entrada de la planta. El modelo ya trabaja con incrementos,
+así que no hay que restar los \(90\)~km/h. El controlador es
+\begin{equation}
+  U = K_p\left[\beta R - Y + \frac{1}{T_i s}(R - Y)
+      - \frac{T_d s}{0.1\,T_d s + 1}\,Y\right]
+  \label{eq:pid2gdl}
+\end{equation}
+con la acción derivada aplicada solo a la salida. Como punto de partida se
+usa la regla de Ziegler--Nichols en lazo abierto (Tabla~\ref{tab:zn}).
 
-\pendiente{Sintonía Ziegler--Nichols (curva de reacción): fórmulas y
-valores de \(K_p\), \(T_i\) y \(T_d\) para el PI y el PID, en una tabla.}
+\begin{table}[t]
+  \caption{Sintonía de Ziegler--Nichols en lazo abierto}
+  \label{tab:zn}
+  \centering\footnotesize
+  \begin{tabular}{lccc}
+    \toprule
+    Controlador & \(K_p\) & \(T_i\) (s) & \(T_d\) (s) \\
+    \midrule
+    PI: \(0.9T/(KL)\), \(L/0.3\) & 0.226 & 4.14 & 0 \\
+    PID: \(1.2T/(KL)\), \(2L\), \(0.5L\) & 0.302 & 2.49 & 0.62 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Con el PI-ZN, el escalón de referencia tiene una sobreoscilación del
+\(73\)\,\% y se establece (banda del \(2\)\,\%) en \(18.7\)~s. La
+perturbación unitaria desvía la velocidad \(5.4\)~km/h como máximo y se
+corrige en \(25.3\)~s (banda de \(\pm0.02\)~km/h), sin error permanente
+gracias a la acción integral.
+
+El PID-ZN tiene una sobreoscilación parecida (\(79\)\,\%), pero se establece
+antes (\(12.5\)~s). Con la perturbación se desvía \(4.1\)~km/h y se recupera
+en \(17.2\)~s. Esta desviación está cerca del mínimo posible: el
+controlador no puede actuar sobre la salida hasta que pasan dos retardos
+(uno para ver la perturbación y otro para que su acción llegue), y en ese
+tiempo la velocidad ya se ha desviado
+\(K(1 - e^{-L/T}) = 3.8\)~km/h.
 
 \pendiente{Experimento de rendimiento nominal: escalón unitario en la
 referencia en \(t = 5\)~s y escalón unitario de perturbación a la entrada
 de la planta a mitad de la simulación, ya en régimen permanente. Figuras:
 PI (ZN y métodos de la Etapa~4) y PID (ZN y métodos de la Etapa~4).
-Comentar la sobreoscilación, el tiempo de establecimiento y el rechazo de
-la perturbación (pico y tiempo de recuperación).}
+Comparar con los valores del PI-ZN ya indicados.}
 
 \subsection{Control sobre el sistema no lineal}
-\pendiente{Esquema del lazo con el sistema no lineal
-(\texttt{SysTrabajoCS\_Fase1.slx}): \texttt{Coche},
-PID2GdL, resta de \(90\)~km/h a la salida (el controlador trabaja con
-incrementos y el coche con valores absolutos), \texttt{PERFILES} y
-\texttt{EVALUACION}. No hace falta ninguna entrada externa para mantener
-el punto de operación, porque ya está incluida en el bloque.}
+El lazo (\texttt{SysTrabajoCS\_Fase1.slx}) usa los mismos controladores que
+la sección anterior, pero con el bloque \texttt{Coche}. El controlador
+trabaja con incrementos y el coche con valores absolutos, así que se restan
+\(90\)~km/h a la velocidad antes de realimentarla. No hace falta ninguna
+entrada externa para mantener el punto de operación, porque ya está incluida
+en el bloque. La Tabla~\ref{tab:nl_zn} recoge los índices con el perfil de
+velocidad de \texttt{PERFILES} (rampas y escalones), sin viento ni pendiente.
 
-\pendiente{Pruebas PI-ZN y PID-ZN. Responder:
-(1) ¿cómo sigue un cambio de referencia en rampa?;
-(2) ¿y en escalón?;
-(3) ¿cómo rechaza las perturbaciones de pendiente (subida y bajada) y de
-viento (de cara y de espalda)?
-Recordar que en un cruise control real la referencia cambia a pasos
-pequeños (botones \(+/-\)), de modo que la rampa es la entrada más
-realista.}
+\begin{table}[t]
+  \caption{Índices con Ziegler--Nichols y el perfil de velocidad (\(800\)~s)}
+  \label{tab:nl_zn}
+  \centering\footnotesize
+  \begin{tabular}{lccc}
+    \toprule
+    Controlador & Seguimiento & Consumo & Suavidad \\
+    \midrule
+    PI-ZN  & 170.7 & 192.2 & 131.1 \\
+    PID-ZN & 165.9 & 192.6 & 132.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-\nota{Deducción para comprobar con simulación: la saturación de
-\(\pm3000\)~N del actuador puede limitar la respuesta a escalones grandes
-o a pendientes fuertes, y con acción integral puede aparecer
-\emph{windup}.}
+Las rampas se siguen bien: el coche va con un pequeño retraso constante
+respecto a la referencia (\(0.2\)~km/h con el PI y \(0.1\)~km/h con el PID)
+y, al acabar la rampa, solo se pasa unos \(0.6\)~km/h. En los escalones, en
+cambio, la sobreoscilación es de alrededor del \(50\)\,\%. No se debe solo al
+retardo: con el mismo coche, un PI menos agresivo la baja al \(5\)\,\%, a
+cambio de seguir peor las rampas (retraso de \(1.5\)~km/h). En un cruise
+control real la referencia cambia a pasos pequeños (botones \(+/-\)), de modo
+que la rampa es la entrada más realista.
+
+En el escalón de \(20\)~km/h la acción de control se queda en \(u = 4\)
+durante unos \(2\)~s, porque el bloque PID2GdL la limita a \(\pm4\). Es el
+acelerador a fondo: \(4\cdot743 \approx 3000\)~N, la fuerza máxima del
+actuador. En el modelo lineal no se veía porque el escalón era de
+\(1\)~km/h y \(u\) nunca se acercaba al límite.
+
+La Tabla~\ref{tab:nl_pert} muestra el rechazo de perturbaciones con la
+referencia fija en \(90\)~km/h. En todos los casos la velocidad vuelve a
+\(90\)~km/h aunque la perturbación siga actuando, gracias a la acción
+integral, y el PID se desvía alrededor de un tercio menos que el PI. La
+pendiente molesta más que el viento porque su fuerza es mayor:
+\(Mg\sin 5^\circ \approx 850\)~N, frente a unos \(370\)~N del viento de cara
+y \(290\)~N del de espalda.
+
+\begin{table}[t]
+  \caption{Desviación máxima de la velocidad (km/h) ante perturbaciones}
+  \label{tab:nl_pert}
+  \centering\footnotesize
+  \begin{tabular}{lcc}
+    \toprule
+    Perturbación & PI-ZN & PID-ZN \\
+    \midrule
+    Pendiente de \(\pm5^\circ\) (subida y bajada) & 5.5 & 3.6 \\
+    Viento de cara, \(20\)~km/h & 2.4 & 1.6 \\
+    Viento de espalda, \(20\)~km/h & 1.9 & 1.3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Sintonía basada en el modelo}
-\pendiente{Modo de operación prioritario: en un viaje largo, ¿qué ocupa
-más tiempo, seguir referencias (servo) o rechazar perturbaciones
-(regulación)? Justificar la elección.}
+Se prioriza la regulación. En un viaje largo con el control de crucero
+activado la velocidad deseada casi no cambia, y lo que aparta al coche de
+ella son sobre todo las pendientes. Pero el seguimiento también importa: al
+pedir un cambio de velocidad, el coche no debe pasarse tanto como para
+superar el límite de velocidad o acercarse demasiado al vehículo de delante.
+Por eso se buscan primero \(K_p\), \(T_i\) y \(T_d\) para rechazar
+perturbaciones y después se ajusta el peso \(\beta\), que solo afecta a la
+referencia.
 
 \pendiente{Métodos de sintonía escogidos (PI y PID), con su rango de
 validez de \(\tau_0\). Si \(\tau_0 \approx 0.09\) queda fuera, explicar

@@ -37,21 +37,21 @@
 ### Etapa 2: Control sobre el modelo lineal
 | # | Tarea | Estado | Responsable | Resultado / notas |
 |---|---|---|---|---|
-| 2.1 | Lazo cerrado PID2GdL + modelo lineal en Simulink | ⬜ | | |
-| 2.2 | Sintonía PI-ZN y PID-ZN | ⬜ | | |
-| 2.3 | Escalón unitario en la referencia + perturbación unitaria a mitad de simulación | ⬜ | | |
+| 2.1 | Lazo cerrado PID2GdL + modelo lineal en Simulink | ✅ | | `SysLineal_Fase1.slx` (auxiliar, no se entrega) |
+| 2.2 | Sintonía PI-ZN y PID-ZN | ✅ | | PI-ZN: Kp = 0.226, Ti = 4.14 s. PID-ZN: Kp = 0.302, Ti = 2.49 s, Td = 0.62 s |
+| 2.3 | Escalón unitario en la referencia + perturbación unitaria a mitad de simulación | ✅ | | Hecho con los dos. Sobreoscilación alta (73–79 %): es propia de ZN |
 
 ### Etapa 3: Control sobre el sistema no lineal
 | # | Tarea | Estado | Responsable | Resultado / notas |
 |---|---|---|---|---|
-| 3.1 | Montar `SysTrabajoCS_Fase1.slx` (Coche + PID2GdL + resta de 90 + PERFILES + EVALUACION) | ⬜ | | 🔒 un solo responsable |
-| 3.2 | Pruebas PI-ZN / PID-ZN con rampas y escalones de referencia | ⬜ | | |
-| 3.3 | Pruebas con pendiente (subida y bajada) y viento (de cara y de espalda) | ⬜ | | |
+| 3.1 | Montar `SysTrabajoCS_Fase1.slx` (Coche + PID2GdL + resta de 90 + PERFILES + EVALUACION) | ✅ | | Montado y comprobado |
+| 3.2 | Pruebas PI-ZN / PID-ZN con rampas y escalones de referencia | ✅ | | Rampas: error de 0.1–0.2 km/h. Escalones: sobreoscilación ≈ 50 %. Con el escalón de 20 km/h, `u` satura en 4 |
+| 3.3 | Pruebas con pendiente (subida y bajada) y viento (de cara y de espalda) | ✅ | | Desviación máxima (PI / PID): pendiente 5.5 / 3.6, viento de cara 2.4 / 1.6, de espalda 1.9 / 1.3 km/h |
 
 ### Etapa 4: Sintonía basada en modelo
 | # | Tarea | Estado | Responsable | Resultado / notas |
 |---|---|---|---|---|
-| 4.1 | Decidir el modo prioritario (servo o regulación) y justificarlo | ⬜ | | |
+| 4.1 | Decidir el modo prioritario (servo o regulación) y justificarlo | ✅ | | **Regulación**, sin descuidar los cambios de referencia (β) |
 | 4.2 | Sintonizar PI y PID con los métodos de clase (López, etc.) | ⬜ | | |
 | 4.3 | Comparar con ZN: 4 gráficos (PI y PID × lineal y no lineal) | ⬜ | | |
 | 4.4 | Tabla de índices (Seguimiento, Consumo, Suavidad) y compromisos | ⬜ | | |

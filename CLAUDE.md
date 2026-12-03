@@ -68,6 +68,12 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 | 2026-12-02 | Índices de evaluación (sacados del XML de `EVALUACION COCHE/FLOTA`) | Seguimiento = ∫\|vr − (v−90)\| dt; Consumo = ∫\|u\| dt; Suavidad = ∫\|dv/dt\| dt | Flota: Ev. distancia = Σ∫\|dseg − (p_{i−1} − p_i)\| dt; Ev. velocidad = Σ∫\|(90+vr) − v_i\| dt |
 | 2026-12-02 | Rango de τ0 de las reglas de sintonía (`ReglesSintoniaPID.pdf`) | López 0.1–1.0 (regulación) · Rovira 0.1–1.0 (servo) · compromiso Ms 0.05–2.0 · uSORT1/2 0.1–2.0 · ZN sin rango | Con el SOMTM, τ0 ≈ 0.015: fuera de todos los rangos (otro argumento a favor del POMTM). uSORT2 es el único que da β |
 | 2026-12-02 | **Modelo ajustado a τ0 = 0.1** (POMTM de IAE mínimo con L = 0.1·T) | G_τ(s) = 43.83·e^(−1.36s)/(13.56s+1), IAE = 0.69 (+8 %) | Subir solo L: IAE 1.18; bajar solo T: IAE 5.13. G_τ solo para López, Rovira y uSORT; el modelo de Alfaro, para ZN, el método de compromiso y las simulaciones |
+| 2026-12-03 | **PI-ZN sobre el modelo lineal** | Kp = 0.226, Ti = 4.14 s | Referencia: sobreoscilación 73 %, ts (2 %) = 18.7 s. Perturbación unitaria: desviación máxima 5.4 km/h, recuperación (±0.02 km/h) en 25.3 s |
+| 2026-12-03 | **PID-ZN sobre el modelo lineal** | Kp = 0.302, Ti = 2.49 s, Td = 0.62 s | Sobreoscilación 79 %, ts = 12.5 s. Perturbación: desviación 4.1 km/h, recuperación en 17.2 s |
+| 2026-12-03 | Deducción: límite de la desviación ante perturbación | K·(1 − e^(−L/T)) = 3.8 km/h | Lo impone el retardo: ninguna sintonía puede bajar de ahí. β solo afecta a la referencia. Un paso máximo 10 veces menor (0.005 s) no cambia los picos |
+| 2026-12-03 | **PI-ZN y PID-ZN sobre el coche no lineal** (perfil de velocidad, 800 s) | PI: Seguimiento 170.7, Consumo 192.2, Suavidad 131.1 · PID: 165.9, 192.6, 132.9 | Sin viento ni pendiente, paso máximo 0.05 s |
+| 2026-12-03 | Deducción: rampas, escalones y saturación (coche no lineal, ZN) | Error en rampa 0.2 (PI) y 0.1 (PID) km/h; sobreoscilación ≈ 50 %; `u` satura en ±4 unos 2 s con el escalón de 20 km/h | La sobreoscilación viene sobre todo de la sintonía, no del retardo: un PI más suave la baja al 5 %, pero el error en rampa sube a 1.5 km/h |
+| 2026-12-03 | **Perturbaciones sobre el coche no lineal** (desviación máxima, PI-ZN / PID-ZN) | Pendiente ±5°: 5.5 / 3.6 · viento de cara: 2.4 / 1.6 · de espalda: 1.9 / 1.3 km/h | Siempre vuelve a 90 km/h (acción integral). La pendiente (≈ 850 N) pesa más que el viento (≈ 370 y 290 N) |
 
 ## Estado actual
 
@@ -82,8 +88,18 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 - ✅ Fase 1, Etapa 1, paso 7: τ0 < 0.1 resuelto con el modelo ajustado G_τ (sección en `TrabajoCS_Fase1.m` e informe, Tablas V y VI). **Etapa 1 acabada.**
 - ✅ Informe: índices de evaluación, párrafo final de la introducción y etiquetas `sec:*`. Quedan en `\pendiente{}` los autores, el grupo, el resumen y todo lo que depende de simulaciones de las Etapas 2–4 y de las Fases 2–3.
 - Apuntes de la asignatura en la carpeta padre `Control/` (fuera del repo): `ReglesSintoniaPID.pdf` (ZN, López, Rovira, compromiso Ms, uSORT), `ControladorsPID.pdf`, `IdentificacioDeSistemes.pdf` (Stark, 123c). Las tablas son imágenes: hay que renderizar las páginas para leerlas. **Falta** el artículo de sintonía para procesos integrantes (Fase 3), que está en el "material complementario" del Campus Virtual.
-- ⚠️ El informe ya ocupa 7 de las 10 páginas con solo la Etapa 1 completa: habrá que recortar o mover cosas cuando lleguen las figuras de las Etapas 2–4.
-- ⏭️ **Siguiente:** Etapa 2: lazo PID2GdL + modelo de Alfaro con PI-ZN y PID-ZN (escalón en la referencia en t = 5 s y perturbación unitaria a media simulación). En paralelo se puede montar `SysTrabajoCS_Fase1.slx` (Etapa 3).
+- ⚠️ El informe tiene un máximo de 10 páginas (enunciado, apartado 6) y ya ocupa 7 con solo la Etapa 1 completa. **Decisión del grupo: no se recorta nada hasta el informe final.** Entonces se decidirá qué se reduce y cómo.
+- ✅ Fase 1, Etapa 2: PI-ZN y PID-ZN sobre el modelo lineal con `SysLineal_Fase1.slx` y `Etapa2_Lineal.m` (auxiliares, no se entregan). Faltan las figuras finales, que se harán en la Etapa 4 con todas las sintonías superpuestas.
+- ✅ Fase 1, Etapa 3, tarea 3.1: `SysTrabajoCS_Fase1.slx` montado y comprobado. `Etapa3_NoLineal.m` (auxiliar) simula el PI-ZN y el PID-ZN y dibuja la velocidad y `u`.
+- ✅ Fase 1, Etapa 3, tarea 3.2: respuesta a rampas y escalones analizada (informe incluido).
+- ✅ Fase 1, Etapa 3, tarea 3.3: pendiente y viento. **Etapa 3 acabada.**
+- ✅ Fase 1, Etapa 4, tarea 4.1: se prioriza la **regulación** (decisión de los alumnos); el seguimiento se suaviza después con β.
+- ⏭️ **Siguiente (sin empezar a 2026-12-03):** tarea 4.2. Los alumnos tienen que calcular `Kp`, `Ti`, `Td` y `beta` en un script nuevo, `Etapa4_Sintonias.m`, con el modelo ajustado (`T_aj`, `L_aj`). Diapositivas de `ReglesSintoniaPID.pdf`:
+  - [x] PI-López ITAE: ejemplo resuelto por Claude (24 y 25). Kp = 0.186, Ti = 4.20 s, β = 1. Falta copiarlo al script.
+  - [ ] PID-López ITAE (24 y 25, tabla PID).
+  - [ ] PI-uSORT2, Ms = 2.0 (fórmulas de control regulatorio en la 37, constantes en la 39 con a = 0, β en la 40).
+  - [ ] PID-uSORT2, Ms = 2.0 (las mismas, tablas PID).
+  - Después: Claude revisa los valores y se hacen los gráficos comparativos (tarea 4.3).
 
 ## Trampas encontradas
 
@@ -93,3 +109,10 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 - El IAE depende un poco de la malla: Simulink da pocas muestras alrededor de t = L, donde el POMTM tiene el codo. Para comparar métodos, usad siempre la misma malla.
 - Comparar con el modelo por código (fórmula analítica o `lsim`) es equivalente al bloque Transfer Fcn + Transport Delay que propone el enunciado. No hace falta montarlo en Simulink.
 - El método de Stark (SOMTM) está mal condicionado con estos datos: x = (t45−t15)/(t75−t15) = 0.3585 queda muy cerca del polo de la fórmula de ζ (0.356). Un error pequeño en los instantes cambia mucho ζ.
+- `PID2GdL`: la entrada de arriba es `r` y la de abajo es `y`. Si se cruzan, la realimentación pasa a ser positiva. Admite `Td = 0`.
+- `ReglesSintoniaPID.pdf`: la tabla de ZN en lazo abierto es la de la diapositiva 16; la de la 12 es para lazo cerrado.
+- **Pendiente en `PERFILES`:** sale en radianes (5·π/180), pero `Coche` la espera en grados. Sin convertir, la velocidad solo cambia 0.06 km/h. Hay que poner una ganancia de `180/pi` entre el perfil y `Coche` (con ella, el PID-ZN se desvía unos 3.6 km/h).
+- `PERFILES` solo trae bajada (−5°, de 350 a 400 s) y viento de cara (+20 km/h, de 100 a 150 s). Para probar subida y viento de espalda hay que cambiar el signo con una ganancia.
+- Etapa 3: con el paso máximo en `auto`, alguna simulación de 800 s genera más de 200 000 muestras y va muy lenta. Poned 0.05 s.
+- `SysTrabajoCS_Fase1.slx` tiene que partir de un modelo **nuevo**, no de una copia de `SysIdentTest.slx`: ese tiene desactivado *Single simulation output* y `plotCar` fallaría al buscar `ans.v`.
+- `plotCar` hace `hold on` y `clc`: abrid una `figure` nueva antes de cada simulación, y lo que se imprima antes se borra.
