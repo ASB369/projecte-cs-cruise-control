@@ -74,6 +74,16 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 | 2026-12-03 | **PI-ZN y PID-ZN sobre el coche no lineal** (perfil de velocidad, 800 s) | PI: Seguimiento 170.7, Consumo 192.2, Suavidad 131.1 · PID: 165.9, 192.6, 132.9 | Sin viento ni pendiente, paso máximo 0.05 s |
 | 2026-12-03 | Deducción: rampas, escalones y saturación (coche no lineal, ZN) | Error en rampa 0.2 (PI) y 0.1 (PID) km/h; sobreoscilación ≈ 50 %; `u` satura en ±4 unos 2 s con el escalón de 20 km/h | La sobreoscilación viene sobre todo de la sintonía, no del retardo: un PI más suave la baja al 5 %, pero el error en rampa sube a 1.5 km/h |
 | 2026-12-03 | **Perturbaciones sobre el coche no lineal** (desviación máxima, PI-ZN / PID-ZN) | Pendiente ±5°: 5.5 / 3.6 · viento de cara: 2.4 / 1.6 · de espalda: 1.9 / 1.3 km/h | Siempre vuelve a 90 km/h (acción integral). La pendiente (≈ 850 N) pesa más que el viento (≈ 370 y 290 N) |
+| 2026-12-04 | **Sintonías basadas en modelo** (Kp / Ti / Td / β) | PI-López 0.186 / 4.20 / 0 / 1 · PID-López 0.274 / 2.94 / 0.52 / 1 · PI-uSORT2 0.135 / 4.93 / 0 / 0.90 · PID-uSORT2 0.164 / 3.05 / 0.77 / 0.50 | Calculadas con G_τ en `Etapa4_Sintonias.m` |
+| 2026-12-04 | **Sensibilidad máxima Ms** (con G_τ) | PI / PID: ZN 4.5 / 5.0 · López 3.0 / 3.4 · uSORT2 2.0 / 2.0 | Cuanto más alto, menos robusto. uSORT2 cumple su objetivo de diseño (2.0) |
+| 2026-12-04 | **Modelo lineal, sobreoscilación y desviación ante perturbación** | PI: ZN 73 % y 5.4 · López 56 % y 5.8 · uSORT2 25 % y 6.5 km/h. PID: ZN 79 % y 4.1 · López 66 % y 4.2 · uSORT2 19 % y 4.6 km/h | Más robustez = menos sobreoscilación, pero más desviación. Tiempos en la tabla `tab:sint_lineal` del informe |
+| 2026-12-04 | **Índices sobre el coche no lineal** (Seguimiento / Consumo / Suavidad / desviación en bajada de 5°) | PI-López 178 / 188 / 122 / 6.0 · PI-uSORT2 213 / 180 / 102 / 7.1 · PID-López 162 / 190 / 125 / 4.0 · PID-uSORT2 258 / 179 / 103 / 5.1 | Los de ZN coinciden con la Etapa 3 |
+| 2026-12-04 | Deducción: efecto de β | PID-López con β = 0.5: sobreoscilación 66 → 15 %, índices 185 / 180 / 96 | Mejora al PID-uSORT2 en casi todo menos en robustez (Ms 3.4 frente a 2.0). β no cambia Ms ni la respuesta a perturbaciones |
+| 2026-12-04 | **Barrido de β sobre el coche no lineal** (β = 0.5: sobreoscilación / Seguimiento / Suavidad) | PI-López 8 % / 229 / 91 · PID-López 16 % / 185 / 96 · PI-uSORT2 4 % / 279 / 85 · PID-uSORT2 21 % / 257 / 103 | Sobreoscilación del escalón de 80 a 100 km/h. Tabla completa al ejecutar `Etapa4_Beta.m` |
+| 2026-12-04 | **Controlador final de la Fase 1** (decisión de los alumnos) | **PID-López, β = 0.35 y Ti +20 %**: Kp = 0.274, Ti = 3.53 s, Td = 0.52 s | Con todos los perfiles a la vez: Seguimiento 266.6, Consumo 266.7, Suavidad 109.5 |
+| 2026-12-04 | **Robustez del controlador final** (sobreoscilación / ts / desviación en bajada de 5°) | Nominal 4 % / 8.9 s / 4.0 · 110 km/h 4 % / 8.8 s / 4.0 · 1200 kg 8 % / 10.8 s / 4.6 km/h | La velocidad no afecta porque K/T no depende de v0; la masa baja K/T un 17 %. El PID-uSORT2 va peor en todos los casos |
+| 2026-12-04 | **Subir Ti o Kp un 20 %** (sobreoscilación con 1000 / 1200 kg, Ms) | Sin cambios 12 / 16 %, 3.4 · Ti +20 % 4 / 8 %, 3.4 · Ti +40 % 0 / 3 %, 3.4 · Kp +20 % 8 / 13 %, 6.1 | Idea de los alumnos (subir Ti): mejor que subir Kp. La desviación con la pendiente casi no cambia |
+| 2026-12-04 | Deducción: coste de subir Ti un 20 % (β = 0.35) | Seguimiento 207 → 219, retraso en rampa 1.10 → 1.32 km/h, ITAE de la perturbación en el modelo lineal 43.6 → 51.3 | Con β = 0.5 y Ti +20 %: Seguimiento 189, retraso 1.05, sobreoscilación 8 %, Suavidad 88 (propuesto a los alumnos, sin decidir) |
 
 ## Estado actual
 
@@ -94,12 +104,11 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 - ✅ Fase 1, Etapa 3, tarea 3.2: respuesta a rampas y escalones analizada (informe incluido).
 - ✅ Fase 1, Etapa 3, tarea 3.3: pendiente y viento. **Etapa 3 acabada.**
 - ✅ Fase 1, Etapa 4, tarea 4.1: se prioriza la **regulación** (decisión de los alumnos); el seguimiento se suaviza después con β.
-- ⏭️ **Siguiente (sin empezar a 2026-12-03):** tarea 4.2. Los alumnos tienen que calcular `Kp`, `Ti`, `Td` y `beta` en un script nuevo, `Etapa4_Sintonias.m`, con el modelo ajustado (`T_aj`, `L_aj`). Diapositivas de `ReglesSintoniaPID.pdf`:
-  - [x] PI-López ITAE: ejemplo resuelto por Claude (24 y 25). Kp = 0.186, Ti = 4.20 s, β = 1. Falta copiarlo al script.
-  - [ ] PID-López ITAE (24 y 25, tabla PID).
-  - [ ] PI-uSORT2, Ms = 2.0 (fórmulas de control regulatorio en la 37, constantes en la 39 con a = 0, β en la 40).
-  - [ ] PID-uSORT2, Ms = 2.0 (las mismas, tablas PID).
-  - Después: Claude revisa los valores y se hacen los gráficos comparativos (tarea 4.3).
+- ✅ Fase 1, Etapa 4, tarea 4.2: López ITAE y uSORT2 (PI y PID). El PID-López lo hicieron los alumnos; los dos uSORT2, Claude, a petición suya.
+- ✅ Fase 1, Etapa 4, tareas 4.3 y 4.4: `Etapa4_Comparacion.m` (auxiliar) hace los 4 gráficos y la tabla de índices. Con `exportar = true` guarda las figuras del informe.
+- ✅ Fase 1, Etapa 4, tareas 4.5 y 4.6: controlador final elegido y robustez simulada (`Etapa4_Beta.m` y `Etapa4_Robustez.m`, auxiliares). `TrabajoCS_Fase1.m` ya simula el controlador final con `plotCar`.
+- ✅ **Fase 1 acabada** (2026-12-04). Opcional: subir β a 0.5 en el controlador final.
+- ⏭️ **Siguiente:** Fase 2, tarea F2.1 (encapsular el coche con su controlador).
 
 ## Trampas encontradas
 

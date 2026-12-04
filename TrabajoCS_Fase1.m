@@ -231,6 +231,27 @@ fprintf('Óptimo     : T = %.3f s  L = %.3f s  IAE = %.3f (+%.0f %% respecto a A
 fprintf('Subir L    : T = %.3f s  L = %.3f s  IAE = %.3f\n', T_alfaro, tau0_min * T_alfaro, iae_subirL);
 fprintf('Bajar T    : T = %.3f s  L = %.3f s  IAE = %.3f\n', L_alfaro / tau0_min, L_alfaro, iae_bajarT);
 
+%% CONTROLADOR FINAL - PID de López (ITAE) con ajuste manual: Ti +20 % y beta = 0.35
+Kp   = 1.3570 * tau0_min^(-0.9470) / K;
+Ti   = 1.2 * 1.1876 * tau0_min^0.7380 * T_aj;   % +20 %: menos sobreoscilación, sobre todo con carga
+Td   = 0.3810 * tau0_min^0.9950 * T_aj;
+beta = 0.35;
+
+%% Simulación del coche con los perfiles de velocidad, viento y pendiente
+tf = 800;                                    % duración de la simulación (s)
+modelo_f1 = 'SysTrabajoCS_Fase1';
+load_system(modelo_f1);
+sim_f1 = Simulink.SimulationInput(modelo_f1);
+sim_f1 = sim_f1.setModelParameter('StopTime', num2str(tf), 'MaxStep', '0.05');
+for interruptor = ["Manual Switch", "Manual Switch1", "Manual Switch2"]
+    sim_f1 = sim_f1.setBlockParameter(char(modelo_f1 + "/" + interruptor), 'sw', '0');   % '0' = perfil
+end
+
+fig_final = figure;  theme(fig_final, 'light');
+sim(sim_f1);                                 % sin variable de salida: plotCar usa "ans"
+plotCar;
+fprintf('\nControlador final: Kp = %.3f  Ti = %.2f s  Td = %.2f s  beta = %.2f\n', Kp, Ti, Td, beta);
+
 %% ===== FUNCIONES LOCALES =====
 function tc = cruce(t, y, nivel)
     % Devuelve el instante en que y cruza 'nivel' por primera vez.

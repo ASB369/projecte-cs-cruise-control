@@ -52,11 +52,11 @@
 | # | Tarea | Estado | Responsable | Resultado / notas |
 |---|---|---|---|---|
 | 4.1 | Decidir el modo prioritario (servo o regulación) y justificarlo | ✅ | | **Regulación**, sin descuidar los cambios de referencia (β) |
-| 4.2 | Sintonizar PI y PID con los métodos de clase (López, etc.) | ⬜ | | |
-| 4.3 | Comparar con ZN: 4 gráficos (PI y PID × lineal y no lineal) | ⬜ | | |
-| 4.4 | Tabla de índices (Seguimiento, Consumo, Suavidad) y compromisos | ⬜ | | |
-| 4.5 | Ajuste manual (incluido β) y elección del controlador final | ⬜ | | |
-| 4.6 | Robustez: M = 1200 kg (+20 %) y referencia a 110 km/h | ⬜ | | |
+| 4.2 | Sintonizar PI y PID con los métodos de clase (López, etc.) | ✅ | | `Etapa4_Sintonias.m`: López ITAE y uSORT2 (Ms = 2.0), PI y PID |
+| 4.3 | Comparar con ZN: 4 gráficos (PI y PID × lineal y no lineal) | ✅ | | `Etapa4_Comparacion.m`, figuras `comp_*.png` |
+| 4.4 | Tabla de índices (Seguimiento, Consumo, Suavidad) y compromisos | ✅ | | Más robustez: menos consumo y más suavidad, pero peor seguimiento |
+| 4.5 | Ajuste manual (incluido β) y elección del controlador final | ✅ | | **PID-López con β = 0.35 y Ti +20 %** (Kp = 0.274, Ti = 3.53 s, Td = 0.52 s) |
+| 4.6 | Robustez: M = 1200 kg (+20 %) y referencia a 110 km/h | ✅ | | `Etapa4_Robustez.m`: 110 km/h no afecta; 1200 kg sube la sobreoscilación del 4 al 8 % |
 
 ## Fase 2: Velocidad coordinada (10 %)
 | # | Tarea | Estado | Responsable | Resultado / notas |

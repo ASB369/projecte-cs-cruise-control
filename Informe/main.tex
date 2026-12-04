@@ -690,11 +690,9 @@ controlador no puede actuar sobre la salida hasta que pasan dos retardos
 tiempo la velocidad ya se ha desviado
 \(K(1 - e^{-L/T}) = 3.8\)~km/h.
 
-\pendiente{Experimento de rendimiento nominal: escalón unitario en la
-referencia en \(t = 5\)~s y escalón unitario de perturbación a la entrada
-de la planta a mitad de la simulación, ya en régimen permanente. Figuras:
-PI (ZN y métodos de la Etapa~4) y PID (ZN y métodos de la Etapa~4).
-Comparar con los valores del PI-ZN ya indicados.}
+Las Figs.~\ref{fig:comp_pi_lin} y~\ref{fig:comp_pid_lin} muestran este
+experimento (referencia en \(t = 5\)~s y perturbación en \(t = 50\)~s) junto
+con las sintonías basadas en el modelo.
 
 \subsection{Control sobre el sistema no lineal}
 El lazo (\texttt{SysTrabajoCS\_Fase1.slx}) usa los mismos controladores que
@@ -767,35 +765,246 @@ Por eso se buscan primero \(K_p\), \(T_i\) y \(T_d\) para rechazar
 perturbaciones y después se ajusta el peso \(\beta\), que solo afecta a la
 referencia.
 
-\pendiente{Métodos de sintonía escogidos (PI y PID), con su rango de
-validez de \(\tau_0\). Si \(\tau_0 \approx 0.09\) queda fuera, explicar
-cómo se ha ajustado el modelo y cuánto empeora el IAE.}
+Se usan dos reglas pensadas para regulación: López con el criterio ITAE
+\cite{lopez} y uSORT2 con robustez de diseño \(M_S = 2.0\) \cite{usort}, que
+además da el valor de \(\beta\). Las dos se calculan con el modelo ajustado a
+\(\tau_0 = 0.1\) (sección~\ref{sec:ajuste_tau0}). Para el PI de López,
+\begin{equation}
+  K_p = \frac{0.859\,\tau_0^{-0.977}}{K}, \qquad
+  T_i = 1.4837\,\tau_0^{0.680}\,T .
+\end{equation}
 
-\pendiente{Tabla de índices (\emph{Seguimiento}, \emph{Consumo},
-\emph{Suavidad}) para cada sintonía. Compromisos observados: ¿mejor
-seguimiento y peor consumo?, ¿mejor consumo y peor rechazo de
-perturbaciones?, ¿más robustez y más lentitud?}
+La Tabla~\ref{tab:sintonias} incluye la sensibilidad máxima
+\(M_S = \max_\omega |1/(1 + C(j\omega)G(j\omega))|\), calculada para todos
+los controladores con el modelo ajustado. Cuanto mayor es \(M_S\), menos
+margen tiene el lazo ante errores del modelo. Los dos controladores de
+Ziegler--Nichols son los menos robustos, lo que concuerda con su
+sobreoscilación.
 
-\pendiente{Ajuste manual, incluido el peso \(\beta\) de la referencia en
-la acción proporcional. Elección justificada del controlador final: PI o
-PID, y qué sintonía.}
+\begin{table}[t]
+  \caption{Parámetros de los controladores y sensibilidad máxima}
+  \label{tab:sintonias}
+  \centering\footnotesize
+  \begin{tabular}{lccccc}
+    \toprule
+    Controlador & \(K_p\) & \(T_i\) (s) & \(T_d\) (s) & \(\beta\) & \(M_S\) \\
+    \midrule
+    PI-ZN    & 0.226 & 4.14 & 0    & 1 & 4.5 \\
+    PID-ZN   & 0.302 & 2.49 & 0.62 & 1 & 5.0 \\
+    PI-López & 0.186 & 4.20 & 0    & 1 & 3.0 \\
+    PID-López & 0.274 & 2.94 & 0.52 & 1 & 3.4 \\
+    PI-uSORT2 & 0.135 & 4.93 & 0 & 0.90 & 2.0 \\
+    PID-uSORT2 & 0.164 & 3.05 & 0.77 & 0.50 & 2.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La Tabla~\ref{tab:sint_lineal} compara los seis controladores sobre el modelo
+lineal, con el mismo experimento que en Ziegler--Nichols. López mejora a
+Ziegler--Nichols en la sobreoscilación y en los tiempos, con una desviación
+algo mayor ante la perturbación. uSORT2 reduce mucho la sobreoscilación, a
+cambio de desviarse más: es el precio de la robustez.
+
+\begin{table}[t]
+  \caption{Respuesta sobre el modelo lineal: sobreoscilación (SO) y tiempo de
+  establecimiento (\(t_s\)) ante la referencia; desviación máxima y tiempo de
+  recuperación (\(t_r\)) ante la perturbación}
+  \label{tab:sint_lineal}
+  \centering\footnotesize
+  \begin{tabular}{lcccc}
+    \toprule
+    Controlador & SO (\%) & \(t_s\) (s) & Desv. (km/h) & \(t_r\) (s) \\
+    \midrule
+    PI-ZN      & 73 & 18.7 & 5.4 & 25.3 \\
+    PI-López   & 56 & 14.1 & 5.8 & 21.2 \\
+    PI-uSORT2  & 25 & 11.7 & 6.5 & 21.4 \\
+    \midrule
+    PID-ZN     & 79 & 12.5 & 4.1 & 17.2 \\
+    PID-López  & 66 &  9.3 & 4.2 & 13.2 \\
+    PID-uSORT2 & 19 & 18.4 & 4.6 & 25.5 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{comp_PI_lineal.png}
+  \caption{Sintonías del PI sobre el modelo lineal.}
+  \label{fig:comp_pi_lin}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{comp_PID_lineal.png}
+  \caption{Sintonías del PID sobre el modelo lineal.}
+  \label{fig:comp_pid_lin}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{comp_PI_nolineal.png}
+  \caption{Sintonías del PI sobre el coche no lineal.}
+  \label{fig:comp_pi_nl}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{comp_PID_nolineal.png}
+  \caption{Sintonías del PID sobre el coche no lineal.}
+  \label{fig:comp_pid_nl}
+\end{figure}
+
+Sobre el coche no lineal (Figs.~\ref{fig:comp_pi_nl}
+y~\ref{fig:comp_pid_nl}) se mantiene el mismo orden. La
+Tabla~\ref{tab:indices_sint} recoge los índices con el perfil de velocidad y
+la desviación máxima en una bajada de \(5^\circ\) con la referencia fija.
+
+\begin{table}[t]
+  \caption{Índices sobre el coche no lineal y desviación con la pendiente}
+  \label{tab:indices_sint}
+  \centering\footnotesize
+  \begin{tabular}{lcccc}
+    \toprule
+    Controlador & Seguim. & Consumo & Suavidad & Desv. (km/h) \\
+    \midrule
+    PI-ZN      & 170.7 & 192.1 & 131.1 & 5.5 \\
+    PI-López   & 178.2 & 187.6 & 122.0 & 6.0 \\
+    PI-uSORT2  & 213.1 & 179.7 & 102.3 & 7.1 \\
+    \midrule
+    PID-ZN     & 165.8 & 192.6 & 132.9 & 3.6 \\
+    PID-López  & 161.7 & 189.6 & 125.3 & 4.0 \\
+    PID-uSORT2 & 257.9 & 179.1 & 103.3 & 5.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Hay un compromiso claro: las sintonías más robustas consumen menos y son más
+suaves, pero siguen peor la referencia y se desvían más con la pendiente. Con
+la misma regla, el PID siempre se desvía menos que el PI.
+
+Como uSORT2 fija \(\beta\) y López no, la comparación anterior no es del todo
+justa. La Fig.~\ref{fig:barrido_beta} muestra el escalón de \(20\)~km/h con
+distintos valores de \(\beta\). Al bajarla hay menos sobreoscilación, pero el
+coche tarda más en llegar a la referencia. Con \(\beta = 0.5\) en los dos, el
+PID de López tiene menos sobreoscilación que el de uSORT2 (\(16\)\,\% frente a
+\(21\)\,\%) y sigue mejor la referencia (\emph{Seguimiento} de \(185\) frente
+a \(257\)).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{barrido_beta_PID.png}
+  \caption{Efecto de \(\beta\) en los dos PID sobre el coche no lineal.}
+  \label{fig:barrido_beta}
+\end{figure*}
+
+El controlador final es el \textbf{PID de López con \(\beta = 0.35\)} y con
+\(T_i\) subida un \(20\)\,\% a mano: \(K_p = 0.274\), \(T_i = 3.53\)~s y
+\(T_d = 0.52\)~s.
+\begin{itemize}
+  \item \textbf{PID y no PI:} se prioriza la regulación, y con la misma
+  bajada de \(5^\circ\) el PID de López se desvía \(4.0\)~km/h frente a los
+  \(6.0\)~km/h del PI de López.
+  \item \textbf{López y no Ziegler--Nichols:} se desvía casi lo mismo
+  (\(4.0\) frente a \(3.6\)~km/h), pero oscila menos y es más robusto
+  (\(M_S\) de \(3.4\) frente a \(5.0\)).
+  \item \textbf{López y no uSORT2:} uSORT2 tiene más margen de robustez, pero
+  se desvía más (\(5.1\)~km/h) y tarda más en recuperarse. La siguiente
+  sección muestra que ese margen no hace falta en los casos estudiados.
+  \item \textbf{\(\beta = 0.35\):} no cambia el rechazo de perturbaciones.
+  Con la \(T_i\) original, baja la sobreoscilación del escalón del
+  \(49\)\,\% (\(\beta = 1\)) al \(12\)\,\%. Con \(\beta = 0.2\) solo se gana
+  hasta el \(9\)\,\%, y el índice \emph{Seguimiento} empeora de \(207\) a
+  \(235\).
+  \item \textbf{\(T_i\) un \(20\)\,\% más alta:} un coche cargado tarda más en
+  responder y, mientras tanto, la acción integral sigue acumulando error; por
+  eso se pasa más de la referencia. Con \(T_i\) más alta acumula más despacio.
+\end{itemize}
+
+La Tabla~\ref{tab:ajuste_ti} muestra lo que se gana y lo que se pierde con
+este ajuste. El coche se pasa menos y va más suave, pero sigue peor la
+referencia y va un \(20\)\,\% más retrasado en las rampas. Además, sobre el
+modelo lineal la perturbación se corrige más despacio (el ITAE sube un
+\(18\)\,\%): es lo esperable, porque López ya minimiza ese índice para el
+modelo. En el coche real el ITAE no empeora, porque parte de lo que el modelo
+trata como retardo puro es en realidad la dinámica del actuador. Subir \(K_p\)
+un \(20\)\,\% también reduce la sobreoscilación, pero casi duplica \(M_S\) (de
+\(3.4\) a \(6.1\)).
+
+\begin{table}[t]
+  \caption{Efecto de subir \(T_i\) un \(20\)\,\% (PID de López,
+  \(\beta = 0.35\))}
+  \label{tab:ajuste_ti}
+  \centering\footnotesize
+  \begin{tabular}{lcc}
+    \toprule
+     & \(T_i = 2.94\)~s & \(T_i = 3.53\)~s \\
+    \midrule
+    SO con \(1000\) / \(1200\)~kg (\%)       & 12 / 16    & 4 / 8 \\
+    \(t_s\) con \(1000\) / \(1200\)~kg (s)   & 9.2 / 14.5 & 8.9 / 10.8 \\
+    Suavidad                                 & 91.8       & 83.9 \\
+    Consumo                                  & 178.1      & 176.7 \\
+    \midrule
+    Seguimiento                              & 206.5      & 218.8 \\
+    Retraso en rampa (km/h)                  & 1.10       & 1.32 \\
+    ITAE de la perturbación, modelo lineal   & 43.6       & 51.3 \\
+    \midrule
+    Desviación en bajada de \(5^\circ\) (km/h) & 4.0      & 4.0 \\
+    ITAE en bajada de \(5^\circ\), coche     & 51.9       & 47.2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Robustez}
-\pendiente{Cambio del punto de trabajo: el modelo se ha identificado entre
-\(90\) y \(95\)~km/h. ¿Qué pasa al llevar el coche a \(110\)~km/h? Según
-\eqref{eq:lin}, \(K\) baja un \(18\)\,\% y \(T_{\text{mec}}\) también
-disminuye: comparar con la simulación.}
+La Tabla~\ref{tab:robustez} y la Fig.~\ref{fig:robustez} muestran el
+controlador final, sin volver a sintonizarlo, con otra velocidad y con un
+\(20\)\,\% más de masa. El error en régimen permanente es cero en todos los
+casos, gracias a la acción integral.
 
-\pendiente{Variación de la masa: \(M = 1200\)~kg (\(+20\)\,\%), que se
-cambia con la máscara del bloque \texttt{Coche}. Según \eqref{eq:lin},
-\(K\) no cambia y \(T\) aumenta un \(20\)\,\%. Efecto sobre el tiempo de
-respuesta, el error en régimen permanente y la estabilidad.}
+\begin{table}[t]
+  \caption{Robustez: escalón de referencia desde \(90\)~km/h y desviación en
+  una bajada de \(5^\circ\)}
+  \label{tab:robustez}
+  \centering\footnotesize
+  \begin{tabular}{llccc}
+    \toprule
+    Controlador & Caso & SO (\%) & \(t_s\) (s) & Desv. (km/h) \\
+    \midrule
+    PID-López  & \(95\)~km/h, \(1000\)~kg  & 4 &  8.9 & 4.0 \\
+               & \(110\)~km/h, \(1000\)~kg & 4 &  8.8 & 4.0 \\
+               & \(95\)~km/h, \(1200\)~kg  & 8 & 10.8 & 4.6 \\
+               & \(110\)~km/h, \(1200\)~kg & 8 & 10.7 & 4.5 \\
+    \midrule
+    PID-uSORT2 & \(95\)~km/h, \(1000\)~kg  & 21 & 19.6 & 5.1 \\
+               & \(95\)~km/h, \(1200\)~kg  & 25 & 21.8 & 5.8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-\pendiente{Reflexión: ¿es sensible a los parámetros el método escogido?,
-¿qué métodos o estrategias darían más robustez (por ejemplo, sintonías
-con margen de robustez o planificación de ganancias según la velocidad)?,
-¿es mejor un controlador ajustado a un punto concreto o uno que funcione
-bien en un rango amplio?}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{robustez.png}
+  \caption{Controlador final al cambiar la velocidad y la masa.}
+  \label{fig:robustez}
+\end{figure*}
+
+\textbf{Velocidad.} A \(110\)~km/h la respuesta casi no cambia, aunque \(K\)
+baja un \(18\)\,\%. El motivo es que \(T\) baja en la misma proporción, y lo
+que determina la respuesta rápida del coche es el cociente \(K/T\), que según
+\eqref{eq:lin} no depende de la velocidad.
+
+\textbf{Masa.} Con \(1200\)~kg, \(K\) no cambia y \(T\) sube un \(20\)\,\%, así
+que \(K/T\) baja un \(17\)\,\%. El coche reacciona más despacio: sube la
+sobreoscilación (del \(4\) al \(8\)\,\%) y el tiempo de establecimiento (de
+\(8.9\) a \(10.8\)~s), pero el lazo sigue siendo estable.
+
+El PID-uSORT2 también empeora con la masa (del \(21\) al \(25\)\,\%) y parte
+de peores valores, así que su mayor margen no compensa aquí. Ese margen serviría sobre todo si
+\(K/T\) o el retardo aumentaran, por ejemplo con un coche más ligero.
+
+\textbf{Un punto concreto o un rango amplio.} Es preferible un controlador que
+funcione bien en un rango amplio. La carga de un coche cambia en cada viaje y
+el controlador no la conoce, así que una sintonía muy ajustada a \(1000\)~kg
+daría su mejor respuesta pocas veces y oscilaría más en las demás.
 
 % =====================================================================
 \section{Fase 2: Flota con velocidad coordinada}\label{sec:fase2}
