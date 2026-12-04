@@ -897,7 +897,7 @@ a \(257\)).
   \label{fig:barrido_beta}
 \end{figure*}
 
-El controlador final es el \textbf{PID de López con \(\beta = 0.35\)} y con
+El controlador final es el \textbf{PID de López con \(\beta = 0.5\)} y con
 \(T_i\) subida un \(20\)\,\% a mano: \(K_p = 0.274\), \(T_i = 3.53\)~s y
 \(T_d = 0.52\)~s.
 \begin{itemize}
@@ -910,11 +910,9 @@ El controlador final es el \textbf{PID de López con \(\beta = 0.35\)} y con
   \item \textbf{López y no uSORT2:} uSORT2 tiene más margen de robustez, pero
   se desvía más (\(5.1\)~km/h) y tarda más en recuperarse. La siguiente
   sección muestra que ese margen no hace falta en los casos estudiados.
-  \item \textbf{\(\beta = 0.35\):} no cambia el rechazo de perturbaciones.
-  Con la \(T_i\) original, baja la sobreoscilación del escalón del
-  \(49\)\,\% (\(\beta = 1\)) al \(12\)\,\%. Con \(\beta = 0.2\) solo se gana
-  hasta el \(9\)\,\%, y el índice \emph{Seguimiento} empeora de \(207\) a
-  \(235\).
+  \item \textbf{\(\beta = 0.5\):} no cambia el rechazo de perturbaciones, solo
+  la respuesta a la referencia. Frente a \(\beta = 0.35\), el coche se pasa algo
+  más, pero llega antes y sigue mejor la referencia (Tabla~\ref{tab:beta_final}).
   \item \textbf{\(T_i\) un \(20\)\,\% más alta:} un coche cargado tarda más en
   responder y, mientras tanto, la acción integral sigue acumulando error; por
   eso se pasa más de la referencia. Con \(T_i\) más alta acumula más despacio.
@@ -954,6 +952,26 @@ un \(20\)\,\% también reduce la sobreoscilación, pero casi duplica \(M_S\) (de
   \end{tabular}
 \end{table}
 
+\begin{table}[t]
+  \caption{Elección de \(\beta\) con \(T_i = 3.53\)~s y el coche vacío y cargado
+  (\(1000\) / \(1200\)~kg)}
+  \label{tab:beta_final}
+  \centering\footnotesize
+  \begin{tabular}{lcc}
+    \toprule
+     & \(\beta = 0.35\) & \(\beta = 0.5\) \\
+    \midrule
+    Sobreoscilación (\%)                  & 4 / 8       & 8 / 12 \\
+    Tiempo de establecimiento (s)         & 8.9 / 10.8  & 9.0 / 10.4 \\
+    Tiempo en llegar a la referencia (s)  & 5.5 / 5.5   & 4.4 / 4.6 \\
+    Seguimiento                           & 219 / 235   & 189 / 207 \\
+    Consumo                               & 177 / 181   & 178 / 182 \\
+    Suavidad                              & 84 / 88     & 88 / 92 \\
+    Retraso en rampa (km/h)               & 1.32 / 1.32 & 1.05 / 1.05 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \subsection{Robustez}
 La Tabla~\ref{tab:robustez} y la Fig.~\ref{fig:robustez} muestran el
 controlador final, sin volver a sintonizarlo, con otra velocidad y con un
@@ -969,10 +987,10 @@ casos, gracias a la acción integral.
     \toprule
     Controlador & Caso & SO (\%) & \(t_s\) (s) & Desv. (km/h) \\
     \midrule
-    PID-López  & \(95\)~km/h, \(1000\)~kg  & 4 &  8.9 & 4.0 \\
-               & \(110\)~km/h, \(1000\)~kg & 4 &  8.8 & 4.0 \\
-               & \(95\)~km/h, \(1200\)~kg  & 8 & 10.8 & 4.6 \\
-               & \(110\)~km/h, \(1200\)~kg & 8 & 10.7 & 4.5 \\
+    PID-López  & \(95\)~km/h, \(1000\)~kg  & 8 &  9.0 & 4.0 \\
+               & \(110\)~km/h, \(1000\)~kg & 8 &  8.9 & 4.0 \\
+               & \(95\)~km/h, \(1200\)~kg  & 12 & 10.4 & 4.6 \\
+               & \(110\)~km/h, \(1200\)~kg & 12 & 10.4 & 4.5 \\
     \midrule
     PID-uSORT2 & \(95\)~km/h, \(1000\)~kg  & 21 & 19.6 & 5.1 \\
                & \(95\)~km/h, \(1200\)~kg  & 25 & 21.8 & 5.8 \\
@@ -994,8 +1012,8 @@ que determina la respuesta rápida del coche es el cociente \(K/T\), que según
 
 \textbf{Masa.} Con \(1200\)~kg, \(K\) no cambia y \(T\) sube un \(20\)\,\%, así
 que \(K/T\) baja un \(17\)\,\%. El coche reacciona más despacio: sube la
-sobreoscilación (del \(4\) al \(8\)\,\%) y el tiempo de establecimiento (de
-\(8.9\) a \(10.8\)~s), pero el lazo sigue siendo estable.
+sobreoscilación (del \(8\) al \(12\)\,\%) y el tiempo de establecimiento (de
+\(9.0\) a \(10.4\)~s), pero el lazo sigue siendo estable.
 
 El PID-uSORT2 también empeora con la masa (del \(21\) al \(25\)\,\%) y parte
 de peores valores, así que su mayor margen no compensa aquí. Ese margen serviría sobre todo si

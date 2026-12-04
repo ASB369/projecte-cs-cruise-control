@@ -231,11 +231,11 @@ fprintf('Óptimo     : T = %.3f s  L = %.3f s  IAE = %.3f (+%.0f %% respecto a A
 fprintf('Subir L    : T = %.3f s  L = %.3f s  IAE = %.3f\n', T_alfaro, tau0_min * T_alfaro, iae_subirL);
 fprintf('Bajar T    : T = %.3f s  L = %.3f s  IAE = %.3f\n', L_alfaro / tau0_min, L_alfaro, iae_bajarT);
 
-%% CONTROLADOR FINAL - PID de López (ITAE) con ajuste manual: Ti +20 % y beta = 0.35
+%% CONTROLADOR FINAL - PID de López (ITAE) con ajuste manual: Ti +20 % y beta = 0.5
 Kp   = 1.3570 * tau0_min^(-0.9470) / K;
 Ti   = 1.2 * 1.1876 * tau0_min^0.7380 * T_aj;   % +20 %: menos sobreoscilación, sobre todo con carga
 Td   = 0.3810 * tau0_min^0.9950 * T_aj;
-beta = 0.35;
+beta = 0.5;
 
 %% Simulación del coche con los perfiles de velocidad, viento y pendiente
 tf = 800;                                    % duración de la simulación (s)

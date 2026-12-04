@@ -80,10 +80,10 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 | 2026-12-04 | **Índices sobre el coche no lineal** (Seguimiento / Consumo / Suavidad / desviación en bajada de 5°) | PI-López 178 / 188 / 122 / 6.0 · PI-uSORT2 213 / 180 / 102 / 7.1 · PID-López 162 / 190 / 125 / 4.0 · PID-uSORT2 258 / 179 / 103 / 5.1 | Los de ZN coinciden con la Etapa 3 |
 | 2026-12-04 | Deducción: efecto de β | PID-López con β = 0.5: sobreoscilación 66 → 15 %, índices 185 / 180 / 96 | Mejora al PID-uSORT2 en casi todo menos en robustez (Ms 3.4 frente a 2.0). β no cambia Ms ni la respuesta a perturbaciones |
 | 2026-12-04 | **Barrido de β sobre el coche no lineal** (β = 0.5: sobreoscilación / Seguimiento / Suavidad) | PI-López 8 % / 229 / 91 · PID-López 16 % / 185 / 96 · PI-uSORT2 4 % / 279 / 85 · PID-uSORT2 21 % / 257 / 103 | Sobreoscilación del escalón de 80 a 100 km/h. Tabla completa al ejecutar `Etapa4_Beta.m` |
-| 2026-12-04 | **Controlador final de la Fase 1** (decisión de los alumnos) | **PID-López, β = 0.35 y Ti +20 %**: Kp = 0.274, Ti = 3.53 s, Td = 0.52 s | Con todos los perfiles a la vez: Seguimiento 266.6, Consumo 266.7, Suavidad 109.5 |
-| 2026-12-04 | **Robustez del controlador final** (sobreoscilación / ts / desviación en bajada de 5°) | Nominal 4 % / 8.9 s / 4.0 · 110 km/h 4 % / 8.8 s / 4.0 · 1200 kg 8 % / 10.8 s / 4.6 km/h | La velocidad no afecta porque K/T no depende de v0; la masa baja K/T un 17 %. El PID-uSORT2 va peor en todos los casos |
+| 2026-12-04 | **Controlador final de la Fase 1** (decisión de los alumnos) | **PID-López, β = 0.5 y Ti +20 %**: Kp = 0.274, Ti = 3.53 s, Td = 0.52 s | Con todos los perfiles a la vez: Seguimiento 237.1, Consumo 267.6, Suavidad 113.4 |
+| 2026-12-04 | **Robustez del controlador final** (sobreoscilación / ts / desviación en bajada de 5°) | Nominal 8 % / 9.0 s / 4.0 · 110 km/h 8 % / 8.9 s / 4.0 · 1200 kg 12 % / 10.4 s / 4.6 km/h | La velocidad no afecta porque K/T no depende de v0; la masa baja K/T un 17 %. El PID-uSORT2 va peor en todos los casos |
 | 2026-12-04 | **Subir Ti o Kp un 20 %** (sobreoscilación con 1000 / 1200 kg, Ms) | Sin cambios 12 / 16 %, 3.4 · Ti +20 % 4 / 8 %, 3.4 · Ti +40 % 0 / 3 %, 3.4 · Kp +20 % 8 / 13 %, 6.1 | Idea de los alumnos (subir Ti): mejor que subir Kp. La desviación con la pendiente casi no cambia |
-| 2026-12-04 | Deducción: coste de subir Ti un 20 % (β = 0.35) | Seguimiento 207 → 219, retraso en rampa 1.10 → 1.32 km/h, ITAE de la perturbación en el modelo lineal 43.6 → 51.3 | Con β = 0.5 y Ti +20 %: Seguimiento 189, retraso 1.05, sobreoscilación 8 %, Suavidad 88 (propuesto a los alumnos, sin decidir) |
+| 2026-12-04 | Deducción: coste de subir Ti un 20 % (β = 0.35) | Seguimiento 207 → 219, retraso en rampa 1.10 → 1.32 km/h, ITAE de la perturbación en el modelo lineal 43.6 → 51.3 | Con β = 0.5 y Ti +20 %: Seguimiento 189, retraso 1.05, sobreoscilación 8 %, Suavidad 88: es la opción elegida por los alumnos |
 
 ## Estado actual
 
@@ -107,7 +107,7 @@ Extraídos de `CS_Library.slx`. **No** se usan para identificar el modelo: la id
 - ✅ Fase 1, Etapa 4, tarea 4.2: López ITAE y uSORT2 (PI y PID). El PID-López lo hicieron los alumnos; los dos uSORT2, Claude, a petición suya.
 - ✅ Fase 1, Etapa 4, tareas 4.3 y 4.4: `Etapa4_Comparacion.m` (auxiliar) hace los 4 gráficos y la tabla de índices. Con `exportar = true` guarda las figuras del informe.
 - ✅ Fase 1, Etapa 4, tareas 4.5 y 4.6: controlador final elegido y robustez simulada (`Etapa4_Beta.m` y `Etapa4_Robustez.m`, auxiliares). `TrabajoCS_Fase1.m` ya simula el controlador final con `plotCar`.
-- ✅ **Fase 1 acabada** (2026-12-04). Opcional: subir β a 0.5 en el controlador final.
+- ✅ **Fase 1 acabada** (2026-12-04).
 - ⏭️ **Siguiente:** Fase 2, tarea F2.1 (encapsular el coche con su controlador).
 
 ## Trampas encontradas

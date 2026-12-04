@@ -11,7 +11,7 @@ load_system(modelo);
 exportar = false;   % true: guarda la figura en Informe/figuras
 
 ctrl = sint([4 6]);          % PID-López (elegido) y PID-uSORT2 (para comparar)
-ctrl(1).beta = 0.35;
+ctrl(1).beta = 0.5;
 ctrl(1).Ti   = 1.2 * ctrl(1).Ti;   % ajuste manual, igual que en TrabajoCS_Fase1.m
 
 % Casos: nombre, escalón (km/h), masa (kg)
